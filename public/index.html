@@ -26,30 +26,47 @@
     </div>
   </header>
 
-  <!-- VIEW 1: HOME / GAME NHÓM HUB -->
-  <main id="viewHome" class="view-home">
-    <div class="home-card">
+  <!-- VIEW 0: GAME NHÓM HUB (CHỌN GAME) -->
+  <main id="viewHub" class="view-home">
+    <div class="home-card hub-card">
       <div class="hub-badge">🎮 GAME NHÓM ONLINE</div>
       <h1>Game Nhóm</h1>
-      <p class="subtitle">Chọn game, tạo phòng bằng mã và rủ bạn bè vào chơi ngay không cần đăng ký</p>
+      <p class="subtitle">Chọn trò chơi bạn muốn rủ hội bạn cùng chơi online</p>
 
-      <div class="game-hub-grid">
+      <div class="game-hub-grid hub-large">
         <button type="button" class="game-tile active" data-game="tienlen">
           <span class="game-tile-icon">♠♥</span>
           <span class="game-tile-name">Tiến Lên Miền Nam</span>
-          <span class="game-tile-tag live">Đang mở • 2–4 người</span>
+          <span class="game-tile-desc">2–4 người • Luật chuẩn VN • Có Bot AI</span>
+          <span class="game-tile-tag live">Đang mở</span>
         </button>
         <button type="button" class="game-tile soon" data-game="caro">
           <span class="game-tile-icon">⭕❌</span>
           <span class="game-tile-name">Cờ Caro</span>
+          <span class="game-tile-desc">Đấu 1v1 • Bàn 15×15 • Chặn 2 đầu</span>
           <span class="game-tile-tag">Sắp ra mắt</span>
         </button>
         <button type="button" class="game-tile soon" data-game="more">
           <span class="game-tile-icon">🎲</span>
           <span class="game-tile-name">Phỏm / Xì Dách</span>
+          <span class="game-tile-desc">Sẽ cập nhật thêm nhiều game nhóm</span>
           <span class="game-tile-tag">Sắp ra mắt</span>
         </button>
       </div>
+
+      <button id="btnEnterSelectedGame" class="btn btn-gold btn-lg btn-full">▶ Chơi Tiến Lên Miền Nam</button>
+    </div>
+  </main>
+
+  <!-- VIEW 1: TIẾN LÊN ENTRY (TẠO TÊN & PHÒNG) -->
+  <main id="viewHome" class="view-home hidden">
+    <div class="home-card">
+      <div class="entry-top-row">
+        <button id="btnBackToHub" class="btn-icon">← Đổi game</button>
+        <span class="hub-badge" style="margin-bottom:0">♠♥ TIẾN LÊN MIỀN NAM</span>
+      </div>
+      <h1 style="margin-top:10px">Tiến Lên Miền Nam</h1>
+      <p class="subtitle">Nhập tên để tạo bàn mới hoặc vào phòng bạn bè bằng mã số</p>
 
       <div class="form-group">
         <label for="inputName">Tên hiển thị của bạn</label>
@@ -68,12 +85,12 @@
               <option value="5000">5,000 chip</option>
             </select>
           </div>
-          <button id="btnCreateRoom" class="btn btn-gold btn-full">Tạo phòng & Lấy mã</button>
+          <button id="btnCreateRoom" class="btn btn-gold btn-full">Tạo phòng & Lấy mã số</button>
         </section>
 
         <section class="home-box">
           <h3>Vào bàn của bạn bè</h3>
-          <input id="inputRoomCode" type="text" maxlength="6" placeholder="Nhập mã phòng (VD: AB3K9)" autocomplete="off" style="text-transform:uppercase" />
+          <input id="inputRoomCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Nhập mã phòng (VD: 48291)" autocomplete="off" />
           <button id="btnJoinRoom" class="btn btn-emerald btn-full">Vào phòng ngay</button>
         </section>
       </div>

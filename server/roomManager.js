@@ -1,15 +1,12 @@
+const crypto = require('node:crypto');
 const E = require('../engine/tienLenEngine');
 
-const ROOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TURN_TIMEOUT_MS = 25000;
 const BOT_NAMES = ['Bot Hùng', 'Bot Lan', 'Bot Minh', 'Bot Thảo'];
 
 function generateRoomCode(existingRooms) {
-  for (let attempt = 0; attempt < 50; attempt++) {
-    let code = '';
-    for (let i = 0; i < 5; i++) {
-      code += ROOM_CHARS[Math.floor(Math.random() * ROOM_CHARS.length)];
-    }
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const code = String(crypto.randomInt(10000, 100000)); // 5-digit numeric code (10000..99999)
     if (!existingRooms.has(code)) return code;
   }
   return String(Date.now()).slice(-5);

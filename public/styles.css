@@ -211,8 +211,16 @@ body.in-game-mode {
   box-shadow: 0 0 18px rgba(230, 184, 92, 0.22);
 }
 .game-tile.soon { opacity: 0.65; }
-.game-tile-icon { font-size: 1.35rem; }
-.game-tile-name { font-weight: 800; font-size: 0.86rem; }
+.game-tile-icon { font-size: 1.65rem; margin-bottom: 2px; }
+.game-tile-name { font-weight: 800; font-size: 0.94rem; }
+.game-tile-desc { font-size: 0.75rem; color: var(--muted); line-height: 1.3; margin-bottom: 4px; }
+.hub-large .game-tile { padding: 18px 12px; gap: 6px; }
+.entry-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
 .game-tile-tag {
   font-size: 0.68rem;
   padding: 2px 7px;
@@ -813,7 +821,7 @@ input:focus, select:focus { border-color: var(--gold); }
 
 /* RESPONSIVE — Auto-Landscape on Mobile Portrait during gameplay */
 @media (max-width: 900px) and (orientation: portrait) {
-  .home-grid, .seats-grid { grid-template-columns: 1fr; }
+  .home-grid, .seats-grid, .game-hub-grid { grid-template-columns: 1fr; }
 
   body.in-game-mode {
     position: fixed;

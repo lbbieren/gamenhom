@@ -161,6 +161,7 @@
 
   // Elements
   const topBar = $('topBar');
+  const viewHub = $('viewHub');
   const viewHome = $('viewHome');
   const viewLobby = $('viewLobby');
   const viewGame = $('viewGame');
@@ -170,14 +171,23 @@
   const selectBet = $('selectBet');
   const homeError = $('homeError');
 
+  let selectedGame = 'tienlen';
+  let currentPreRoomView = 'HUB'; // HUB | ENTRY
+
   inputName.value = myName;
 
-  // Pre-fill room code from URL query (?room=XXXXX)
+  // Pre-fill room code from URL query (?room=48291) and jump straight to Entry screen
   const urlParams = new URLSearchParams(window.location.search);
   const urlRoom = urlParams.get('room');
   if (urlRoom) {
-    inputRoomCode.value = urlRoom.toUpperCase();
+    inputRoomCode.value = urlRoom.replace(/\D/g, '').slice(0, 6);
+    currentPreRoomView = 'ENTRY';
   }
+
+  // Only allow digits in room code input
+  inputRoomCode.addEventListener('input', () => {
+    inputRoomCode.value = inputRoomCode.value.replace(/\D/g, '').slice(0, 6);
+  });
 
   function showToast(msg) {
     const el = $('toast');
@@ -210,14 +220,46 @@
   }
 
   // Game Nhóm Hub tiles
+  const btnEnterSelectedGame = $('btnEnterSelectedGame');
+  const GAME_LABELS = {
+    tienlen: 'Tiến Lên Miền Nam',
+    caro: 'Cờ Caro',
+    more: 'Phỏm / Xì Dách',
+  };
+
   document.querySelectorAll('.game-tile').forEach((tile) => {
     tile.addEventListener('click', () => {
       const g = tile.dataset.game;
       if (g !== 'tienlen') {
-        showToast('Game này đang được phát triển và sẽ sớm ra mắt trong Game Nhóm!');
+        showToast(`${GAME_LABELS[g] || 'Game này'} đang được phát triển và sẽ sớm mở trong Game Nhóm!`);
+        return;
       }
+      selectedGame = g;
+      document.querySelectorAll('.game-tile').forEach((t) => t.classList.remove('active'));
+      tile.classList.add('active');
+      btnEnterSelectedGame.textContent = `▶ Chơi ${GAME_LABELS[g]}`;
     });
   });
+
+  btnEnterSelectedGame.addEventListener('click', () => {
+    if (selectedGame !== 'tienlen') {
+      showToast('Game này sắp ra mắt!');
+      return;
+    }
+    currentPreRoomView = 'ENTRY';
+    render();
+    inputName.focus();
+  });
+
+  $('btnBackToHub').addEventListener('click', () => {
+    currentPreRoomView = 'HUB';
+    homeError.classList.add('hidden');
+    history.replaceState(null, '', '/');
+    render();
+  });
+
+  // Initial render (shows Hub or jumps to Entry if ?room= invite link)
+  render();
 
   // --- HOME ACTIONS ---
   $('btnCreateRoom').addEventListener('click', () => {
@@ -540,7 +582,8 @@
       summaryShownForRound = 0;
       document.body.classList.remove('in-game-mode');
       topBar.classList.add('hidden');
-      viewHome.classList.remove('hidden');
+      viewHub.classList.toggle('hidden', currentPreRoomView !== 'HUB');
+      viewHome.classList.toggle('hidden', currentPreRoomView !== 'ENTRY');
       viewLobby.classList.add('hidden');
       viewGame.classList.add('hidden');
       $('modalSummary').classList.add('hidden');
@@ -550,6 +593,7 @@
     topBar.classList.remove('hidden');
     $('headerRoomCode').textContent = roomState.code;
     $('headerBet').textContent = `Cược: ${roomState.bet.toLocaleString()}`;
+    viewHub.classList.add('hidden');
     viewHome.classList.add('hidden');
 
     // Sync chat history on first load
