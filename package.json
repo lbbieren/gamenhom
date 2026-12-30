@@ -1,0 +1,17 @@
+{
+  "name": "tien-len-online",
+  "version": "1.0.0",
+  "description": "Tiến Lên Miền Nam Online Multiplayer Web Game (2-4 players + AI Bots)",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test tests/engine.test.js tests/roomManager.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}
