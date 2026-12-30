@@ -37,7 +37,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('leave_room', () => {
-    roomManager.leaveRoom(socket);
+    roomManager.leaveRoom(socket, true);
   });
 
   socket.on('add_bot', (_payload, cb) => {

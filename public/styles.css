@@ -522,18 +522,39 @@ input:focus, select:focus { border-color: var(--gold); }
 }
 .self-info-pill {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  background: rgba(8, 20, 16, 0.85);
+  flex-direction: column;
+  gap: 5px;
+  background: rgba(8, 20, 16, 0.88);
   border: 2px solid rgba(255, 255, 255, 0.16);
-  padding: 6px 14px;
-  border-radius: 99px;
+  padding: 7px 14px;
+  border-radius: 14px;
   font-size: 0.9rem;
   font-weight: 700;
+  min-width: 210px;
+}
+.self-info-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 .self-info-pill.is-turn {
   border-color: var(--gold-bright);
   box-shadow: 0 0 18px rgba(255, 214, 122, 0.45);
+}
+.timer-text {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #fde047;
+  font-variant-numeric: tabular-nums;
+}
+.timer-text.urgent {
+  color: #f87171;
+  animation: urgentBlink 0.55s infinite alternate;
+}
+@keyframes urgentBlink {
+  from { opacity: 1; }
+  to { opacity: 0.45; }
 }
 .combo-preview {
   padding: 5px 14px;
@@ -560,21 +581,20 @@ input:focus, select:focus { border-color: var(--gold); }
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  min-height: 136px;
-  padding: 20px 10px 4px;
+  min-height: 144px;
+  padding: 28px 12px 4px;
   max-width: 100%;
   overflow-x: auto;
 }
 .my-hand .card {
   cursor: pointer;
-  margin-left: -28px;
+  margin-left: -26px;
 }
 .my-hand .card:first-child { margin-left: 0; }
-.my-hand .card:hover { transform: translateY(-10px); z-index: 20; }
+.my-hand .card:hover { transform: translateY(-10px); }
 .my-hand .card.selected {
-  transform: translateY(-24px);
-  box-shadow: 0 0 0 3px var(--gold-bright), 0 12px 24px rgba(0, 0, 0, 0.5);
-  z-index: 25;
+  transform: translateY(-22px);
+  box-shadow: 0 0 0 3px var(--gold-bright), 0 12px 24px rgba(0, 0, 0, 0.55);
 }
 
 .table-cards-fan {
@@ -708,32 +728,171 @@ input:focus, select:focus { border-color: var(--gold); }
 .mini-card.red { color: var(--red); }
 .modal-actions { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 
-/* TOAST */
+/* TOAST — Positioned at top-center & click-through so it NEVER blocks action buttons */
 .toast {
   position: fixed;
-  bottom: 24px;
+  top: 64px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.95);
+  background: rgba(10, 22, 18, 0.94);
   border: 1px solid var(--gold);
   color: #fff;
-  padding: 10px 18px;
-  border-radius: 10px;
-  font-size: 0.9rem;
+  padding: 8px 16px;
+  border-radius: 99px;
+  font-size: 0.88rem;
   font-weight: 600;
   z-index: 60;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  max-width: 90%;
+  text-align: center;
 }
 
-/* RESPONSIVE */
-@media (max-width: 768px) {
+/* RESPONSIVE — Auto-Landscape on Mobile Portrait during gameplay */
+@media (max-width: 900px) and (orientation: portrait) {
   .home-grid, .seats-grid { grid-template-columns: 1fr; }
-  .table-center { padding: 82px 12px 6px; }
-  .opponent-seat { min-width: 118px; padding: 7px 10px; }
-  .seat-left { left: 6px; top: 30%; }
-  .seat-right { right: 6px; top: 30%; }
-  .card { width: 62px; height: 92px; }
-  .card-rank { font-size: 0.95rem; }
-  .card-center-suit { font-size: 1.8rem; }
-  .my-hand .card { margin-left: -26px; }
+
+  body.in-game-mode {
+    position: fixed;
+    top: 0;
+    left: 100vw;
+    width: 100vh;
+    height: 100vw;
+    width: 100dvh;
+    height: 100dvw;
+    transform: rotate(90deg);
+    transform-origin: top left;
+    overflow: hidden;
+  }
+
+  body.in-game-mode .top-bar {
+    height: 38px;
+    padding: 0 10px;
+  }
+  body.in-game-mode .brand-mini,
+  body.in-game-mode .bet-pill { display: none; }
+  body.in-game-mode .room-pill,
+  body.in-game-mode .btn-icon,
+  body.in-game-mode .btn-chip {
+    padding: 3px 8px;
+    font-size: 0.76rem;
+  }
+  body.in-game-mode .view-game {
+    height: calc(100% - 38px);
+    padding: 4px 6px;
+  }
+  body.in-game-mode .table-felt {
+    border-width: 3px;
+    border-radius: 16px;
+  }
+  body.in-game-mode .opponent-seat {
+    min-width: 112px;
+    padding: 5px 8px;
+    border-radius: 10px;
+  }
+  body.in-game-mode .opponent-seat .avatar {
+    width: 26px;
+    height: 26px;
+    font-size: 0.78rem;
+  }
+  body.in-game-mode .opp-name { font-size: 0.76rem; }
+  body.in-game-mode .opp-chips { font-size: 0.68rem; }
+  body.in-game-mode .opp-meta { margin-top: 4px; }
+  body.in-game-mode .card-count-pill,
+  body.in-game-mode .status-pill { font-size: 0.65rem; padding: 2px 6px; }
+  body.in-game-mode .seat-top { top: 6px; }
+  body.in-game-mode .seat-left { left: 8px; top: 36%; }
+  body.in-game-mode .seat-right { right: 8px; top: 36%; }
+
+  body.in-game-mode .table-center {
+    padding: 48px 130px 2px;
+    gap: 4px;
+  }
+  body.in-game-mode .event-banner {
+    font-size: 0.74rem;
+    padding: 3px 10px;
+  }
+  body.in-game-mode .table-cards-area { min-height: 76px; }
+  body.in-game-mode .table-empty-hint {
+    padding: 10px 18px;
+    font-size: 0.78rem;
+  }
+  body.in-game-mode .table-cards-fan .card {
+    width: 48px;
+    height: 70px;
+    margin-left: -18px;
+    padding: 3px 4px;
+  }
+  body.in-game-mode .table-cards-fan .card-rank { font-size: 0.82rem; }
+  body.in-game-mode .table-cards-fan .card-suit { font-size: 0.72rem; }
+  body.in-game-mode .table-cards-fan .card-center-suit { font-size: 1.35rem; }
+
+  body.in-game-mode .self-area {
+    padding: 2px 8px 6px;
+    gap: 4px;
+  }
+  body.in-game-mode .self-info-pill {
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    min-width: 160px;
+    gap: 3px;
+  }
+  body.in-game-mode .combo-preview { font-size: 0.74rem; padding: 3px 10px; }
+  body.in-game-mode .emote-btn { padding: 2px 6px; font-size: 0.82rem; }
+  body.in-game-mode .my-hand {
+    min-height: 98px;
+    padding: 18px 6px 2px;
+  }
+  body.in-game-mode .my-hand .card {
+    width: 56px;
+    height: 82px;
+    margin-left: -16px;
+    padding: 4px 5px;
+    border-radius: 7px;
+  }
+  body.in-game-mode .my-hand .card-rank { font-size: 0.92rem; }
+  body.in-game-mode .my-hand .card-suit { font-size: 0.8rem; }
+  body.in-game-mode .my-hand .card-center-suit { font-size: 1.55rem; }
+  body.in-game-mode .my-hand .card.selected { transform: translateY(-14px); }
+
+  body.in-game-mode .action-bar { gap: 6px; }
+  body.in-game-mode .action-bar .btn {
+    padding: 6px 11px;
+    font-size: 0.78rem;
+    border-radius: 8px;
+  }
+  body.in-game-mode .btn-play { min-width: 94px; }
+  body.in-game-mode .toast { top: 44px; font-size: 0.78rem; padding: 5px 12px; }
+  body.in-game-mode .chat-drawer { top: 38px; width: 260px; }
+}
+
+/* Compact Landscape Phones (already held horizontally) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .top-bar { height: 38px; padding: 0 10px; }
   .brand-mini, .bet-pill { display: none; }
+  .room-pill, .btn-icon, .btn-chip { padding: 3px 8px; font-size: 0.76rem; }
+  .view-game { height: calc(100vh - 38px); padding: 4px 6px; }
+  .table-felt { border-width: 3px; border-radius: 16px; }
+  .opponent-seat { min-width: 112px; padding: 5px 8px; border-radius: 10px; }
+  .opponent-seat .avatar { width: 26px; height: 26px; font-size: 0.78rem; }
+  .opp-name { font-size: 0.76rem; }
+  .opp-chips { font-size: 0.68rem; }
+  .seat-top { top: 6px; }
+  .seat-left { left: 8px; top: 36%; }
+  .seat-right { right: 8px; top: 36%; }
+  .table-center { padding: 48px 130px 2px; gap: 4px; }
+  .table-cards-area { min-height: 76px; }
+  .table-cards-fan .card { width: 48px; height: 70px; margin-left: -18px; padding: 3px 4px; }
+  .table-cards-fan .card-rank { font-size: 0.82rem; }
+  .table-cards-fan .card-center-suit { font-size: 1.35rem; }
+  .self-area { padding: 2px 8px 6px; gap: 4px; }
+  .self-info-pill { padding: 4px 10px; font-size: 0.76rem; min-width: 160px; gap: 3px; }
+  .my-hand { min-height: 98px; padding: 18px 6px 2px; }
+  .my-hand .card { width: 56px; height: 82px; margin-left: -16px; padding: 4px 5px; border-radius: 7px; }
+  .my-hand .card-rank { font-size: 0.92rem; }
+  .my-hand .card-center-suit { font-size: 1.55rem; }
+  .my-hand .card.selected { transform: translateY(-14px); }
+  .action-bar .btn { padding: 6px 11px; font-size: 0.78rem; }
+  .btn-play { min-width: 94px; }
+  .toast { top: 44px; font-size: 0.78rem; padding: 5px 12px; }
 }

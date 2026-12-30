@@ -12,39 +12,103 @@
   let unreadChat = 0;
   let timerRaf = null;
   let lastEventSignature = '';
+  let wasMyTurn = false;
+  let lastTickSec = -1;
+  let hintCycle = { key: '', index: -1, list: [] };
 
-  // Web Audio API synthesizer for crisp card sounds (zero external assets)
+  // Rich Web Audio API card-table sound engine (filtered paper snap + felt thud + chimes)
   let audioCtx = null;
-  function playTone(freq, duration, type = 'triangle', gainVal = 0.08) {
-    if (!soundEnabled) return;
+  let noiseBuffer = null;
+
+  function getAudioCtx() {
+    if (!soundEnabled) return null;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    } catch (_) {}
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      if (!noiseBuffer) {
+        const len = Math.floor(audioCtx.sampleRate * 0.15);
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function playNoiseBurst({ duration = 0.045, freq = 2200, q = 1.2, gainVal = 0.14, delay = 0 } = {}) {
+    const ctx = getAudioCtx();
+    if (!ctx || !noiseBuffer) return;
+    const now = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(freq, now);
+    filter.Q.setValueAtTime(q, now);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(now);
+    src.stop(now + duration);
+  }
+
+  function playTone(freq, duration, type = 'triangle', gainVal = 0.08, delay = 0, slideTo = null) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration);
   }
 
   const sfx = {
-    select: () => playTone(520, 0.05, 'sine', 0.05),
-    play: () => {
-      playTone(220, 0.08, 'triangle', 0.1);
-      setTimeout(() => playTone(340, 0.07, 'sine', 0.07), 35);
+    select: () => {
+      playNoiseBurst({ duration: 0.028, freq: 3400, q: 2.0, gainVal: 0.09 });
+      playTone(680, 0.035, 'sine', 0.04);
     },
-    pass: () => playTone(180, 0.09, 'sine', 0.06),
+    play: (count = 1) => {
+      const n = Math.min(Math.max(count, 1), 5);
+      for (let i = 0; i < n; i++) {
+        const d = i * 0.045;
+        playNoiseBurst({ duration: 0.055, freq: 1800 + i * 180, q: 1.0, gainVal: 0.16, delay: d });
+        playTone(150 + i * 18, 0.07, 'triangle', 0.1, d, 75);
+      }
+    },
+    pass: () => {
+      playNoiseBurst({ duration: 0.06, freq: 700, q: 0.8, gainVal: 0.08 });
+      playTone(230, 0.09, 'sine', 0.05, 0, 150);
+    },
+    myTurn: () => {
+      playTone(659.25, 0.12, 'sine', 0.08, 0);
+      playTone(880, 0.18, 'sine', 0.09, 0.09);
+    },
+    tick: () => {
+      playNoiseBurst({ duration: 0.02, freq: 2600, q: 3.0, gainVal: 0.07 });
+      playTone(980, 0.03, 'square', 0.025);
+    },
     chop: () => {
-      playTone(140, 0.16, 'sawtooth', 0.12);
-      setTimeout(() => playTone(420, 0.18, 'triangle', 0.11), 60);
+      playTone(130, 0.22, 'sawtooth', 0.15, 0, 52);
+      playNoiseBurst({ duration: 0.12, freq: 1400, q: 0.7, gainVal: 0.22, delay: 0.02 });
+      playTone(440, 0.18, 'triangle', 0.11, 0.06);
+      playTone(659, 0.24, 'triangle', 0.11, 0.12);
     },
     win: () => {
-      [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.18, 'triangle', 0.09), i * 90));
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+        playTone(f, 0.24, 'triangle', 0.1, i * 0.095)
+      );
     },
   };
 
@@ -147,6 +211,21 @@
     $('btnSound').textContent = soundEnabled ? '🔊' : '🔇';
   });
 
+  $('btnFullscreen').addEventListener('click', async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (_) {
+      showToast('Xoay ngang điện thoại để có trải nghiệm tốt nhất!');
+    }
+  });
+
   $('btnLeave').addEventListener('click', () => {
     socket.emit('leave_room');
     roomState = null;
@@ -228,19 +307,72 @@
     const g = roomState.game;
     const me = roomState.players.find((p) => p.id === roomState.viewerId);
     const isMyTurn = g.turnPlayerId === roomState.viewerId;
-    const candidates = E.findPlayableCombos(g.myHand, g.tableCombo, {
-      isPassedInRound: !isMyTurn || me?.passed,
-      mustContainCardId: g.mustContainCardId,
-    });
-    if (candidates.length === 0) {
+
+    const cycleKey = `${roomState.roundNumber}:${g.tableCombo ? g.tableCombo.cards.map((c) => c.id).join(',') : 'OPEN'}:${g.myHand.map((c) => c.id).join(',')}`;
+
+    if (hintCycle.key !== cycleKey) {
+      const raw = E.findPlayableCombos(g.myHand, g.tableCombo, {
+        isPassedInRound: !isMyTurn || me?.passed,
+        mustContainCardId: g.mustContainCardId,
+      });
+
+      // Deduplicate by exact card IDs
+      const seen = new Set();
+      const unique = [];
+      for (const item of raw) {
+        const sig = item.combo.cards.map((c) => c.id).join(',');
+        if (!seen.has(sig)) {
+          seen.add(sig);
+          unique.push(item);
+        }
+      }
+
+      // Rank frequencies in hand so Hint avoids breaking pairs/triples/quads unnecessarily
+      const rankFreq = {};
+      g.myHand.forEach((c) => (rankFreq[c.rank] = (rankFreq[c.rank] || 0) + 1));
+
+      if (!g.tableCombo) {
+        // Opening a new round: prefer non-2 longer combos first (Sảnh / Đôi thông / Sám / Đôi), then low singles
+        unique.sort((a, b) => {
+          const aTwo = a.combo.cards.some((c) => c.rank === 12) ? 1 : 0;
+          const bTwo = b.combo.cards.some((c) => c.rank === 12) ? 1 : 0;
+          if (aTwo !== bTwo) return aTwo - bTwo;
+          const aQuad = a.combo.type === 'QUAD' ? 1 : 0;
+          const bQuad = b.combo.type === 'QUAD' ? 1 : 0;
+          if (aQuad !== bQuad) return aQuad - bQuad;
+          if (b.combo.length !== a.combo.length) return b.combo.length - a.combo.length;
+          return a.combo.power - b.combo.power;
+        });
+      } else {
+        // Responding: chops first, then avoid breaking bigger groups, then smallest winning power
+        unique.sort((a, b) => {
+          if (a.isChop !== b.isChop) return a.isChop ? -1 : 1;
+          const aBreaks = a.combo.type === 'SINGLE' && rankFreq[a.combo.rank] > 1 ? 1 : 0;
+          const bBreaks = b.combo.type === 'SINGLE' && rankFreq[b.combo.rank] > 1 ? 1 : 0;
+          if (aBreaks !== bBreaks) return aBreaks - bBreaks;
+          return a.combo.power - b.combo.power;
+        });
+      }
+
+      hintCycle = { key: cycleKey, index: -1, list: unique };
+    }
+
+    if (hintCycle.list.length === 0) {
       showToast('Không có bộ bài nào chặn được — bạn nên Bỏ lượt.');
       return;
     }
-    candidates.sort((a, b) => a.combo.power - b.combo.power);
-    selectedIds = new Set(candidates[0].combo.cards.map((c) => c.id));
+
+    hintCycle.index = (hintCycle.index + 1) % hintCycle.list.length;
+    const pick = hintCycle.list[hintCycle.index];
+    selectedIds = new Set(pick.combo.cards.map((c) => c.id));
     sfx.select();
     renderHand();
     updateSelectionUI();
+
+    const total = hintCycle.list.length;
+    showToast(
+      `💡 Gợi ý ${hintCycle.index + 1}/${total}: ${pick.combo.label}${total > 1 ? ' (bấm tiếp để đổi bộ)' : ''}`
+    );
   });
 
   $('btnPass').addEventListener('click', () => {
@@ -283,10 +415,18 @@
     if (ev && sig !== lastEventSignature && ev.text !== prevEvent) {
       lastEventSignature = sig;
       if (ev.type === 'CHOP') sfx.chop();
-      else if (ev.type === 'PLAY') sfx.play();
+      else if (ev.type === 'PLAY') sfx.play(state.game?.tableCombo?.length || 1);
       else if (ev.type === 'PASS') sfx.pass();
       else if (ev.type === 'FINISH' || ev.type === 'INSTANT_WIN') sfx.win();
     }
+
+    // Chime gently when turn transitions to YOU
+    const isNowMyTurn = state.status === 'PLAYING' && state.game?.turnPlayerId === state.viewerId;
+    if (isNowMyTurn && !wasMyTurn) {
+      lastTickSec = -1;
+      sfx.myTurn();
+    }
+    wasMyTurn = isNowMyTurn;
 
     render();
   });
@@ -338,6 +478,7 @@
     cancelAnimationFrame(timerRaf);
 
     if (!roomState) {
+      document.body.classList.remove('in-game-mode');
       topBar.classList.add('hidden');
       viewHome.classList.remove('hidden');
       viewLobby.classList.add('hidden');
@@ -357,11 +498,13 @@
     }
 
     if (roomState.status === 'LOBBY') {
+      document.body.classList.remove('in-game-mode');
       viewLobby.classList.remove('hidden');
       viewGame.classList.add('hidden');
       $('modalSummary').classList.add('hidden');
       renderLobby();
     } else {
+      document.body.classList.add('in-game-mode');
       viewLobby.classList.add('hidden');
       viewGame.classList.remove('hidden');
       renderGame();
@@ -493,7 +636,7 @@
       comboLabel.classList.add('hidden');
     }
 
-    // Self status pill
+    // Self status pill + own turn countdown timer
     const me = players[myIdx];
     const selfInfo = $('selfInfo');
     selfInfo.setAttribute('data-player-id', me.id);
@@ -502,9 +645,16 @@
     if (me.finishRank > 0) myBadge = `<span class="status-pill status-rank">Về ${['Nhất', 'Nhì', 'Ba'][me.finishRank - 1]}</span>`;
     else if (me.isCong) myBadge = `<span class="status-pill status-cong">Cóng</span>`;
     else if (me.passed) myBadge = `<span class="status-pill status-pass">Bỏ lượt</span>`;
-    else if (me.isTurn) myBadge = `<span class="status-pill status-turn">Lượt của bạn</span>`;
+    else if (me.isTurn) myBadge = `<span class="status-pill status-turn">Lượt của bạn</span><span class="timer-text" data-timer-text="1">⏱ 25s</span>`;
 
-    selfInfo.innerHTML = `<span>${escapeHtml(me.name)}</span><span class="gold-text">💰 ${me.chips.toLocaleString()}</span>${myBadge}`;
+    selfInfo.innerHTML = `
+      <div class="self-info-top">
+        <span>${escapeHtml(me.name)}</span>
+        <span class="gold-text">💰 ${me.chips.toLocaleString()}</span>
+        ${myBadge}
+      </div>
+      ${me.isTurn ? '<div class="timer-bar-wrap"><div class="timer-bar-fill" data-timer-bar="1"></div></div>' : ''}
+    `;
 
     renderHand();
     updateSelectionUI();
@@ -551,6 +701,7 @@
       <div class="opp-meta">
         <span class="card-count-pill">🂠 ${player.cardCount} lá</span>
         ${statusHtml}
+        ${player.isTurn ? '<span class="timer-text" data-timer-text="1">⏱ 25s</span>' : ''}
       </div>
       ${player.isTurn ? '<div class="timer-bar-wrap"><div class="timer-bar-fill" data-timer-bar="1"></div></div>' : ''}
     `;
@@ -710,12 +861,24 @@
   function startTimerLoop() {
     function tick() {
       if (!roomState || roomState.status !== 'PLAYING' || !roomState.game?.turnDeadline) return;
-      const bar = document.querySelector('[data-timer-bar="1"]');
-      if (bar) {
-        const remaining = Math.max(0, roomState.game.turnDeadline - Date.now());
-        const pct = Math.min(100, (remaining / roomState.game.turnTimeoutMs) * 100);
+      const remaining = Math.max(0, roomState.game.turnDeadline - Date.now());
+      const pct = Math.min(100, (remaining / roomState.game.turnTimeoutMs) * 100);
+      const secs = Math.ceil(remaining / 1000);
+
+      document.querySelectorAll('[data-timer-bar="1"]').forEach((bar) => {
         bar.style.width = `${pct}%`;
+      });
+      document.querySelectorAll('[data-timer-text="1"]').forEach((txt) => {
+        txt.textContent = `⏱ ${secs}s`;
+        txt.classList.toggle('urgent', secs <= 5);
+      });
+
+      // Subtle tick sound during last 5 seconds of YOUR turn
+      if (roomState.game.turnPlayerId === roomState.viewerId && secs <= 5 && secs > 0 && secs !== lastTickSec) {
+        lastTickSec = secs;
+        sfx.tick();
       }
+
       timerRaf = requestAnimationFrame(tick);
     }
     timerRaf = requestAnimationFrame(tick);

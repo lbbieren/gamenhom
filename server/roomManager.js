@@ -41,6 +41,7 @@ class RoomManager {
       chat: [],
       turnTimer: null,
       botTimer: null,
+      emptyCleanupTimer: null,
     };
 
     this.rooms.set(code, room);
@@ -63,8 +64,15 @@ class RoomManager {
         existing.socketId = socket.id;
         existing.connected = true;
         if (cleanName) existing.name = cleanName;
+        if (room.emptyCleanupTimer) {
+          clearTimeout(room.emptyCleanupTimer);
+          room.emptyCleanupTimer = null;
+        }
         this._bindSocket(socket, code, existing.id);
         this._broadcastRoom(room);
+        if (room.status === 'PLAYING' && !room.turnTimer && !room.botTimer) {
+          this._scheduleTurn(room);
+        }
         return { ok: true, roomCode: code, playerId: existing.id, reconnected: true };
       }
     }
@@ -86,7 +94,7 @@ class RoomManager {
     return { ok: true, roomCode: code, playerId: pid };
   }
 
-  leaveRoom(socket) {
+  leaveRoom(socket, explicit = false) {
     const mapping = this.socketToRoom.get(socket.id);
     if (!mapping) return;
     const { roomCode, playerId } = mapping;
@@ -103,7 +111,6 @@ class RoomManager {
     if (room.status === 'LOBBY') {
       room.players.splice(idx, 1);
       this._addSystemChat(room, `${player.name} đã rời phòng.`);
-      // If no human players left, destroy room
       const firstHuman = room.players.find((p) => !p.isBot);
       if (!firstHuman) {
         this._cleanupRoom(room);
@@ -114,14 +121,27 @@ class RoomManager {
       }
       this._broadcastRoom(room);
     } else {
-      // Mid-game disconnect: mark disconnected so they can reconnect (turn timer handles AFK)
       player.connected = false;
       player.socketId = null;
-      this._addSystemChat(room, `${player.name} tạm mất kết nối (có thể vào lại phòng).`);
+      this._addSystemChat(
+        room,
+        explicit
+          ? `${player.name} đã rời bàn.`
+          : `${player.name} tạm mất kết nối (có thể vào lại trong 60s).`
+      );
       const anyConnectedHuman = room.players.some((p) => !p.isBot && p.connected);
       if (!anyConnectedHuman) {
-        // Keep room alive briefly or clean up if empty after timeout
         this._clearTimers(room);
+        if (explicit) {
+          // Last human explicitly clicked "Thoát" -> close room immediately
+          this._cleanupRoom(room);
+          return;
+        }
+        // Grace period 60s for accidental refresh/network drop, then auto-close room
+        room.emptyCleanupTimer = setTimeout(() => {
+          const stillEmpty = !room.players.some((p) => !p.isBot && p.connected);
+          if (stillEmpty) this._cleanupRoom(room);
+        }, 60000);
       }
       this._broadcastRoom(room);
     }
@@ -1010,6 +1030,10 @@ class RoomManager {
     if (room.botTimer) {
       clearTimeout(room.botTimer);
       room.botTimer = null;
+    }
+    if (room.emptyCleanupTimer) {
+      clearTimeout(room.emptyCleanupTimer);
+      room.emptyCleanupTimer = null;
     }
   }
 

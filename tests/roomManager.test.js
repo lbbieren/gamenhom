@@ -75,3 +75,17 @@ test('RoomManager full 4-player game simulation reaches ROUND_OVER cleanly with 
   const totalChips = room.players.reduce((s, p) => s + p.chips, 0);
   assert.equal(totalChips, 40000, 'Total chips across all players must stay conserved (zero-sum)');
 });
+
+test('RoomManager auto-closes room when last human explicitly leaves mid-game', () => {
+  const io = createMockIo();
+  const rm = new RoomManager(io);
+  const hostSocket = createMockSocket('sock_host_2', io);
+
+  const created = rm.createRoom(hostSocket, { name: 'Host', bet: 1000 });
+  rm.addBot(hostSocket);
+  rm.startGame(hostSocket);
+  assert.equal(rm.rooms.has(created.roomCode), true);
+
+  rm.leaveRoom(hostSocket, true);
+  assert.equal(rm.rooms.has(created.roomCode), false, 'Empty room must be cleaned up immediately');
+});
