@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Tiến Lên Miền Nam Online — Chơi Cùng Bạn Bè</title>
+  <title>Game Nhóm — Chơi Bài & Game Online Cùng Bạn Bè</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <!-- TOP HEADER (Visible in Lobby & Game) -->
   <header id="topBar" class="top-bar hidden">
     <div class="top-left">
-      <span class="brand-mini">♠ Tiến Lên Online</span>
+      <span class="brand-mini">🎮 Game Nhóm • Tiến Lên</span>
       <button id="btnCopyCode" class="room-pill" title="Bấm để copy mã phòng">
         Phòng: <strong id="headerRoomCode">-----</strong> 📋
       </button>
@@ -26,12 +26,30 @@
     </div>
   </header>
 
-  <!-- VIEW 1: HOME / ENTRY -->
+  <!-- VIEW 1: HOME / GAME NHÓM HUB -->
   <main id="viewHome" class="view-home">
     <div class="home-card">
-      <div class="logo-suits">♠ ♥ ♣ ♦</div>
-      <h1>Tiến Lên Miền Nam</h1>
-      <p class="subtitle">Chơi online cùng bạn bè • Luật chuẩn VN (Nhất-Nhì-Ba-Bét, Chặt chồng, 4 đôi thông, Tới trắng)</p>
+      <div class="hub-badge">🎮 GAME NHÓM ONLINE</div>
+      <h1>Game Nhóm</h1>
+      <p class="subtitle">Chọn game, tạo phòng bằng mã và rủ bạn bè vào chơi ngay không cần đăng ký</p>
+
+      <div class="game-hub-grid">
+        <button type="button" class="game-tile active" data-game="tienlen">
+          <span class="game-tile-icon">♠♥</span>
+          <span class="game-tile-name">Tiến Lên Miền Nam</span>
+          <span class="game-tile-tag live">Đang mở • 2–4 người</span>
+        </button>
+        <button type="button" class="game-tile soon" data-game="caro">
+          <span class="game-tile-icon">⭕❌</span>
+          <span class="game-tile-name">Cờ Caro</span>
+          <span class="game-tile-tag">Sắp ra mắt</span>
+        </button>
+        <button type="button" class="game-tile soon" data-game="more">
+          <span class="game-tile-icon">🎲</span>
+          <span class="game-tile-name">Phỏm / Xì Dách</span>
+          <span class="game-tile-tag">Sắp ra mắt</span>
+        </button>
+      </div>
 
       <div class="form-group">
         <label for="inputName">Tên hiển thị của bạn</label>

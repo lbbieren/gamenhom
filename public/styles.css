@@ -173,11 +173,57 @@ body.in-game-mode {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   text-align: center;
 }
-.logo-suits {
-  font-size: 1.8rem;
-  letter-spacing: 10px;
+.hub-badge {
+  display: inline-block;
+  background: rgba(230, 184, 92, 0.16);
+  border: 1px solid rgba(230, 184, 92, 0.45);
   color: var(--gold-bright);
-  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  padding: 4px 12px;
+  border-radius: 99px;
+  margin-bottom: 10px;
+}
+.game-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.game-tile {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 12px 8px;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.game-tile:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.07); }
+.game-tile.active {
+  border-color: var(--gold-bright);
+  background: rgba(230, 184, 92, 0.14);
+  box-shadow: 0 0 18px rgba(230, 184, 92, 0.22);
+}
+.game-tile.soon { opacity: 0.65; }
+.game-tile-icon { font-size: 1.35rem; }
+.game-tile-name { font-weight: 800; font-size: 0.86rem; }
+.game-tile-tag {
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--muted);
+  font-weight: 700;
+}
+.game-tile-tag.live {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
 }
 .home-card h1 {
   font-size: 2rem;
@@ -852,6 +898,19 @@ input:focus, select:focus { border-color: var(--gold); }
   body.in-game-mode .btn-play { min-width: 86px; }
   body.in-game-mode .toast { top: 38px; font-size: 0.74rem; padding: 4px 12px; }
   body.in-game-mode .chat-drawer { top: 34px; width: 250px; }
+
+  /* Compact 2x2 Summary Modal — fits 100% on one phone screen with ZERO scrolling */
+  body.in-game-mode .modal-backdrop { padding: 8px; }
+  body.in-game-mode .summary-modal { padding: 10px 14px; max-width: 96%; max-height: 96%; border-radius: 14px; }
+  body.in-game-mode .summary-modal h2 { font-size: 0.96rem; margin-bottom: 2px; }
+  body.in-game-mode #summarySubtitle { font-size: 0.74rem; }
+  body.in-game-mode .summary-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 8px 0 10px; }
+  body.in-game-mode .summary-row { padding: 6px 8px; border-radius: 8px; }
+  body.in-game-mode .summary-row-top { font-size: 0.74rem; margin-bottom: 2px; gap: 4px; }
+  body.in-game-mode .summary-notes { font-size: 0.64rem; line-height: 1.25; }
+  body.in-game-mode .mini-cards { gap: 2px; margin-top: 4px; }
+  body.in-game-mode .mini-card { font-size: 0.62rem; padding: 1px 4px; border-radius: 4px; }
+  body.in-game-mode .modal-actions .btn { padding: 6px 14px; font-size: 0.78rem; }
 }
 
 /* Compact Landscape Phones (already held horizontally — locked 100dvh, zero scroll!) */
@@ -917,4 +976,17 @@ input:focus, select:focus { border-color: var(--gold); }
   .btn-play { min-width: 86px; }
   .toast { top: 38px; font-size: 0.74rem; padding: 4px 12px; }
   .chat-drawer { top: 34px; width: 250px; }
+
+  /* Compact 2x2 Summary Modal — fits 100% on one landscape phone screen with ZERO scrolling */
+  .modal-backdrop { padding: 8px; }
+  .summary-modal { padding: 10px 14px; max-width: 96%; max-height: 96%; border-radius: 14px; }
+  .summary-modal h2 { font-size: 0.96rem; margin-bottom: 2px; }
+  #summarySubtitle { font-size: 0.74rem; }
+  .summary-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 8px 0 10px; }
+  .summary-row { padding: 6px 8px; border-radius: 8px; }
+  .summary-row-top { font-size: 0.74rem; margin-bottom: 2px; gap: 4px; }
+  .summary-notes { font-size: 0.64rem; line-height: 1.25; }
+  .mini-cards { gap: 2px; margin-top: 4px; }
+  .mini-card { font-size: 0.62rem; padding: 1px 4px; border-radius: 4px; }
+  .modal-actions .btn { padding: 6px 14px; font-size: 0.78rem; }
 }

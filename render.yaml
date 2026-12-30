@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: tien-len-mien-nam-online
+    name: gamenhom
     runtime: node
     plan: free
     buildCommand: npm install

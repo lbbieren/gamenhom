@@ -261,11 +261,12 @@ class RoomManager {
     room.status = 'PLAYING';
 
     const deck = E.shuffleDeck(E.createDeck());
+    const dealt = E.dealHands(deck, room.players.length, 13);
     const hands = {};
     const cardsPlayedCount = {};
     for (let i = 0; i < room.players.length; i++) {
       const p = room.players[i];
-      hands[p.id] = E.sortCards(deck.slice(i * 13, (i + 1) * 13));
+      hands[p.id] = dealt[i];
       cardsPlayedCount[p.id] = 0;
     }
 

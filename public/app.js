@@ -12,11 +12,14 @@
   let unreadChat = 0;
   let timerRaf = null;
   let lastEventSignature = '';
+  let lastTableSignature = '';
+  let summaryDelayTimer = null;
+  let summaryShownForRound = 0;
   let wasMyTurn = false;
   let lastTickSec = -1;
   let hintCycle = { key: '', index: -1, list: [] };
 
-  // Rich Web Audio API card-table sound engine (filtered paper snap + felt thud + chimes)
+  // Rich Casino-Grade Web Audio Sound Engine (filtered paper snap, wood knock, marimba, brassy chop, victory fanfare)
   let audioCtx = null;
   let noiseBuffer = null;
 
@@ -26,7 +29,7 @@
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
       if (!noiseBuffer) {
-        const len = Math.floor(audioCtx.sampleRate * 0.15);
+        const len = Math.floor(audioCtx.sampleRate * 0.25);
         noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
         const data = noiseBuffer.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
@@ -37,27 +40,28 @@
     }
   }
 
-  function playNoiseBurst({ duration = 0.045, freq = 2200, q = 1.2, gainVal = 0.14, delay = 0 } = {}) {
+  function playNoiseBurst({ duration = 0.045, freq = 2200, q = 1.2, gainVal = 0.14, delay = 0, filterType = 'bandpass' } = {}) {
     const ctx = getAudioCtx();
     if (!ctx || !noiseBuffer) return;
     const now = ctx.currentTime + delay;
     const src = ctx.createBufferSource();
     src.buffer = noiseBuffer;
     const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
+    filter.type = filterType;
     filter.frequency.setValueAtTime(freq, now);
     filter.Q.setValueAtTime(q, now);
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     src.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
     src.start(now);
-    src.stop(now + duration);
+    src.stop(now + duration + 0.01);
   }
 
-  function playTone(freq, duration, type = 'triangle', gainVal = 0.08, delay = 0, slideTo = null) {
+  function playTone(freq, duration, type = 'triangle', gainVal = 0.09, delay = 0, slideTo = null) {
     const ctx = getAudioCtx();
     if (!ctx) return;
     const now = ctx.currentTime + delay;
@@ -66,48 +70,88 @@
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
     if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
-    gain.gain.setValueAtTime(gainVal, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + duration);
+    osc.stop(now + duration + 0.02);
   }
 
   const sfx = {
+    deal: () => {
+      // Rapid realistic riffle-deal flutter (6 quick cards)
+      for (let i = 0; i < 6; i++) {
+        playNoiseBurst({ duration: 0.032, freq: 2400 + i * 160, q: 1.4, gainVal: 0.12, delay: i * 0.055 });
+        playTone(300 + i * 25, 0.04, 'sine', 0.035, i * 0.055, 190);
+      }
+    },
     select: () => {
-      playNoiseBurst({ duration: 0.028, freq: 3400, q: 2.0, gainVal: 0.09 });
-      playTone(680, 0.035, 'sine', 0.04);
+      // Crisp card flick
+      playNoiseBurst({ duration: 0.024, freq: 3800, q: 2.2, gainVal: 0.11 });
+      playTone(820, 0.04, 'sine', 0.05, 0, 540);
     },
     play: (count = 1) => {
-      const n = Math.min(Math.max(count, 1), 5);
+      // Tactile felt slap + ascending pentatonic sparkle for combos (Đôi / Sảnh / Sám)
+      const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+      const n = Math.min(Math.max(count, 1), 6);
       for (let i = 0; i < n; i++) {
-        const d = i * 0.045;
-        playNoiseBurst({ duration: 0.055, freq: 1800 + i * 180, q: 1.0, gainVal: 0.16, delay: d });
-        playTone(150 + i * 18, 0.07, 'triangle', 0.1, d, 75);
+        const d = i * 0.048;
+        playNoiseBurst({ duration: 0.055, freq: 1700 + i * 190, q: 1.1, gainVal: 0.19, delay: d });
+        playTone(135 + i * 12, 0.075, 'triangle', 0.12, d, 62);
+        if (n >= 2) {
+          playTone(scale[i % scale.length], 0.14, 'sine', 0.065, d + 0.01);
+        }
       }
     },
     pass: () => {
-      playNoiseBurst({ duration: 0.06, freq: 700, q: 0.8, gainVal: 0.08 });
-      playTone(230, 0.09, 'sine', 0.05, 0, 150);
+      // Realistic wooden table double-knock ("tok-tok")
+      [0, 0.085].forEach((d, idx) => {
+        playTone(idx === 0 ? 290 : 250, 0.055, 'triangle', 0.12, d, 130);
+        playNoiseBurst({ duration: 0.025, freq: 950, q: 2.5, gainVal: 0.09, delay: d });
+      });
     },
     myTurn: () => {
-      playTone(659.25, 0.12, 'sine', 0.08, 0);
-      playTone(880, 0.18, 'sine', 0.09, 0.09);
+      // Warm marimba bell chime (C6 -> E6)
+      playTone(1046.5, 0.16, 'sine', 0.085, 0);
+      playTone(1318.5, 0.22, 'sine', 0.095, 0.095);
+    },
+    huongSai: () => {
+      // Sparkly ascending chime
+      [783.99, 987.77, 1174.66].forEach((f, i) => playTone(f, 0.18, 'sine', 0.08, i * 0.07));
     },
     tick: () => {
-      playNoiseBurst({ duration: 0.02, freq: 2600, q: 3.0, gainVal: 0.07 });
-      playTone(980, 0.03, 'square', 0.025);
+      playNoiseBurst({ duration: 0.018, freq: 3000, q: 3.5, gainVal: 0.08 });
+      playTone(1100, 0.03, 'triangle', 0.04);
     },
     chop: () => {
-      playTone(130, 0.22, 'sawtooth', 0.15, 0, 52);
-      playNoiseBurst({ duration: 0.12, freq: 1400, q: 0.7, gainVal: 0.22, delay: 0.02 });
-      playTone(440, 0.18, 'triangle', 0.11, 0.06);
-      playTone(659, 0.24, 'triangle', 0.11, 0.12);
+      // Big cinematic impact: sub-bass boom + sharp snap + heroic chord sting
+      playTone(110, 0.3, 'sawtooth', 0.16, 0, 42);
+      playTone(220, 0.22, 'triangle', 0.12, 0, 80);
+      playNoiseBurst({ duration: 0.16, freq: 2200, q: 0.7, gainVal: 0.26, delay: 0.01, filterType: 'highpass' });
+      [329.63, 392.0, 493.88, 659.25].forEach((f, i) =>
+        playTone(f, 0.28, 'triangle', 0.1, 0.05 + i * 0.045)
+      );
     },
     win: () => {
-      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
-        playTone(f, 0.24, 'triangle', 0.1, i * 0.095)
+      // Celebratory casino victory fanfare (rich harmony)
+      const chords = [
+        [523.25, 659.25, 783.99],
+        [587.33, 739.99, 880.0],
+        [659.25, 783.99, 987.77],
+        [523.25, 783.99, 1046.5, 1318.5],
+      ];
+      chords.forEach((notes, ci) => {
+        const d = ci * 0.12;
+        const dur = ci === chords.length - 1 ? 0.5 : 0.16;
+        notes.forEach((f) => playTone(f, dur, 'triangle', 0.075, d));
+      });
+    },
+    lose: () => {
+      // Playful descending cadence
+      [392.0, 369.99, 349.23, 311.13].forEach((f, i) =>
+        playTone(f, i === 3 ? 0.38 : 0.15, 'triangle', 0.08, i * 0.13)
       );
     },
   };
@@ -164,6 +208,16 @@
       () => showToast(`Mã phòng: ${roomState.code}`)
     );
   }
+
+  // Game Nhóm Hub tiles
+  document.querySelectorAll('.game-tile').forEach((tile) => {
+    tile.addEventListener('click', () => {
+      const g = tile.dataset.game;
+      if (g !== 'tienlen') {
+        showToast('Game này đang được phát triển và sẽ sớm ra mắt trong Game Nhóm!');
+      }
+    });
+  });
 
   // --- HOME ACTIONS ---
   $('btnCreateRoom').addEventListener('click', () => {
@@ -414,9 +468,12 @@
     const sig = ev ? `${state.roundNumber}:${ev.type}:${ev.text}` : '';
     if (ev && sig !== lastEventSignature && ev.text !== prevEvent) {
       lastEventSignature = sig;
-      if (ev.type === 'CHOP') sfx.chop();
+      if (ev.type === 'ROUND_START') sfx.deal();
+      else if (ev.type === 'CHOP') sfx.chop();
       else if (ev.type === 'PLAY') sfx.play(state.game?.tableCombo?.length || 1);
       else if (ev.type === 'PASS') sfx.pass();
+      else if (ev.type === 'HUONG_SAI') sfx.huongSai();
+      else if (ev.type === 'CONG') sfx.lose();
       else if (ev.type === 'FINISH' || ev.type === 'INSTANT_WIN') sfx.win();
     }
 
@@ -478,6 +535,9 @@
     cancelAnimationFrame(timerRaf);
 
     if (!roomState) {
+      clearTimeout(summaryDelayTimer);
+      lastTableSignature = '';
+      summaryShownForRound = 0;
       document.body.classList.remove('in-game-mode');
       topBar.classList.add('hidden');
       viewHome.classList.remove('hidden');
@@ -618,21 +678,32 @@
       chopBadge.classList.add('hidden');
     }
 
-    // Table center cards
+    // Table center cards — ONLY re-render (and animate) when tableCombo actually changes!
+    // Prevents false card-bounce animation when another player passes.
     const tableArea = $('tableCardsArea');
     const comboLabel = $('tableComboLabel');
-    if (g.tableCombo) {
-      const fan = document.createElement('div');
-      fan.className = 'table-cards-fan';
-      g.tableCombo.cards.forEach((c) => fan.appendChild(createCardEl(c, false)));
-      tableArea.innerHTML = '';
-      tableArea.appendChild(fan);
+    const currentTableSig = g.tableCombo
+      ? `${roomState.roundNumber}:${g.tablePlayerId}:${g.tableCombo.cards.map((c) => c.id).join(',')}`
+      : `${roomState.roundNumber}:EMPTY`;
 
+    if (currentTableSig !== lastTableSignature) {
+      lastTableSignature = currentTableSig;
+      if (g.tableCombo) {
+        const fan = document.createElement('div');
+        fan.className = 'table-cards-fan';
+        g.tableCombo.cards.forEach((c) => fan.appendChild(createCardEl(c, false)));
+        tableArea.innerHTML = '';
+        tableArea.appendChild(fan);
+      } else {
+        tableArea.innerHTML = '<div class="table-empty-hint">Bàn trống — Mở vòng mới</div>';
+      }
+    }
+
+    if (g.tableCombo) {
       const owner = players.find((p) => p.id === g.tablePlayerId);
       comboLabel.textContent = `${owner ? owner.name : ''}: ${g.tableCombo.label}`;
       comboLabel.classList.remove('hidden');
     } else {
-      tableArea.innerHTML = '<div class="table-empty-hint">Bàn trống — Mở vòng mới</div>';
       comboLabel.classList.add('hidden');
     }
 
@@ -659,10 +730,23 @@
     renderHand();
     updateSelectionUI();
 
-    // Summary modal if round over
+    // Summary modal if round over — wait 2.2s so players can clearly see the final played card(s)!
     if (roomState.status === 'ROUND_OVER' && g.summary) {
-      renderSummaryModal(g.summary);
+      if (summaryShownForRound === roomState.roundNumber) {
+        renderSummaryModal(g.summary);
+      } else {
+        clearTimeout(summaryDelayTimer);
+        const roundToReveal = roomState.roundNumber;
+        const summarySnapshot = g.summary;
+        summaryDelayTimer = setTimeout(() => {
+          if (roomState && roomState.status === 'ROUND_OVER' && roomState.roundNumber === roundToReveal) {
+            summaryShownForRound = roundToReveal;
+            renderSummaryModal(summarySnapshot);
+          }
+        }, 2200);
+      }
     } else {
+      clearTimeout(summaryDelayTimer);
       $('modalSummary').classList.add('hidden');
       startTimerLoop();
     }
