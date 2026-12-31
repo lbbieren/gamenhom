@@ -144,14 +144,22 @@
     socket.emit('lt_reroll_ticket', { themeId }, () => Hub.sfx.deal());
   });
 
+  $('btnLtReady').addEventListener('click', () => {
+    socket.emit('lt_toggle_ready', {}, (res) => {
+      if (res && !res.ok) Hub.showToast(res.error);
+      else Hub.sfx.select();
+    });
+  });
+
   $('btnLtStart').addEventListener('click', () => {
-    socket.emit('lt_start_game', { keepTickets: true }, (res) => {
+    socket.emit('lt_start_game', {}, (res) => {
       if (res && !res.ok) Hub.showToast(res.error);
     });
   });
 
   $('btnLtNewRound').addEventListener('click', () => {
-    socket.emit('lt_start_game', { keepTickets: false }, (res) => {
+    // Return everyone to Lobby so each player picks a fresh ticket & clicks Ready
+    socket.emit('lt_return_lobby', {}, (res) => {
       if (res && !res.ok) Hub.showToast(res.error);
     });
   });
@@ -261,15 +269,30 @@
       picker.appendChild(btn);
     });
 
+    const readyBtn = $('btnLtReady');
+    if (ltState.myReady) {
+      readyBtn.textContent = '✓ Đã chốt vé (Bấm để đổi)';
+      readyBtn.className = 'btn btn-secondary';
+    } else {
+      readyBtn.textContent = '✅ Chốt vé & Sẵn sàng';
+      readyBtn.className = 'btn btn-emerald';
+    }
+
     renderTicketInto($('ltLobbyTicketPreview'), ltState.myTicket, [], null, false);
 
     const pBox = $('ltLobbyPlayers');
     pBox.innerHTML = ltState.players
-      .map(
-        (p) =>
-          `<span class="lt-player-chip">${escapeHtml(p.name)}${p.id === ltState.hostId ? ' 🎤' : ''} (🏆 ${p.wins})</span>`
-      )
+      .map((p) => {
+        const readyTag = p.isReady ? '✅' : '⏳';
+        return `<span class="lt-player-chip ${p.isReady ? 'ready' : ''}">${readyTag} ${escapeHtml(p.name)}${p.id === ltState.hostId ? ' 🎤' : ''} (🏆 ${p.wins})</span>`;
+      })
       .join('');
+
+    const notReadyCount = ltState.players.filter((p) => !p.isReady).length;
+    $('btnLtStart').textContent =
+      notReadyCount === 0
+        ? '▶ Bắt đầu gọi số'
+        : `▶ Bắt đầu (phát ngẫu nhiên ${notReadyCount} vé)`;
 
     $('ltHostControls').classList.toggle('hidden', !isHost);
     $('ltGuestWait').classList.toggle('hidden', isHost);
@@ -293,23 +316,47 @@
       .map((n) => `<span class="lt-recent-num">${n}</span>`)
       .join('');
 
-    // Players status pills (highlight who is 4/5 SẮP KINH!)
+    // Players status pills (highlight who is 4/5 SẮP KINH or Spectator)
     $('ltPlayersStatus').innerHTML = ltState.players
       .map((p) => {
         const cls = g.winner?.id === p.id ? 'winner' : p.isWaitingKinh ? 'waiting' : '';
-        const tag = g.winner?.id === p.id ? ' 🎉 KINH!' : p.isWaitingKinh ? ' 🔥 Sắp Kinh!' : '';
+        const tag =
+          g.winner?.id === p.id
+            ? ' 🎉 KINH!'
+            : p.isSpectator
+              ? ' 👀 Xem'
+              : p.isWaitingKinh
+                ? ' 🔥 Sắp Kinh!'
+                : '';
         return `<span class="lt-player-chip ${cls}">${escapeHtml(p.name)}${tag}</span>`;
       })
       .join('');
 
-    // Render winner ticket when finished so everyone can verify, otherwise viewer's own ticket
-    const ticketToShow = g.winner ? g.winner.ticket : ltState.myTicket;
-    const evalInfo = g.winner
-      ? { hasKinh: true, winningRows: g.winner.winningRows, waitingRows: [] }
-      : ltState.myEval;
-    renderTicketInto($('ltGameTicket'), ticketToShow, g.calledNumbers, evalInfo, isPlaying && !g.winner);
+    // If viewer joined mid-game as Spectator -> show live 90-number board instead of an active ticket!
+    if (ltState.isSpectator && !g.winner) {
+      const box = $('ltGameTicket');
+      const calledSet = new Set(g.calledNumbers || []);
+      const latest = g.currentNumber;
+      let cellsHtml = '';
+      for (let n = 1; n <= 90; n++) {
+        cellsHtml += `<div class="lt-b90-cell ${calledSet.has(n) ? 'called' : ''} ${n === latest ? 'latest' : ''}">${n}</div>`;
+      }
+      box.innerHTML = `
+        <div class="lt-spectator-box">
+          <div class="lt-spectator-banner">👀 Ván đang dò số — bạn đang ngồi xem (tự động vào chọn vé ván sau!)</div>
+          <div class="lt-board90-grid">${cellsHtml}</div>
+        </div>
+      `;
+    } else {
+      const ticketToShow = g.winner ? g.winner.ticket : ltState.myTicket;
+      const evalInfo = g.winner
+        ? { hasKinh: true, winningRows: g.winner.winningRows, waitingRows: [] }
+        : ltState.myEval;
+      renderTicketInto($('ltGameTicket'), ticketToShow, g.calledNumbers, evalInfo, isPlaying && !g.winner);
+    }
 
     // Controls
+    $('btnLtAutoMark').classList.toggle('hidden', !isPlaying || ltState.isSpectator);
     $('btnLtDraw').classList.toggle('hidden', !isHost || !isPlaying);
     $('btnLtAutoDraw').classList.toggle('hidden', !isHost || !isPlaying);
     $('btnLtAutoDraw').textContent =
@@ -318,7 +365,7 @@
         : '▶ Tự động: Tắt';
 
     const kinhBtn = $('btnLtKinh');
-    kinhBtn.classList.toggle('hidden', !isPlaying);
+    kinhBtn.classList.toggle('hidden', !isPlaying || ltState.isSpectator);
     kinhBtn.disabled = !ltState.myEval?.hasKinh;
 
     $('btnLtNewRound').classList.toggle('hidden', isPlaying || !isHost);
@@ -337,6 +384,11 @@
     el.style.setProperty('--lt-bg', ticket.theme.bg);
     el.style.setProperty('--lt-cell', ticket.theme.cell);
     el.style.setProperty('--lt-accent', ticket.theme.accent);
+
+    const hdr = document.createElement('div');
+    hdr.className = 'lt-ticket-header';
+    hdr.textContent = `★ VÉ LÔ TÔ 90 SỐ • ${ticket.theme.name} ★`;
+    el.appendChild(hdr);
 
     // 3 visual blocks of 3x9 rows
     for (let blockIdx = 0; blockIdx < 3; blockIdx++) {

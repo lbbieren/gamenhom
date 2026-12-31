@@ -211,6 +211,10 @@ io.on('connection', (socket) => {
     const res = lotoRoomManager.rerollTicket(socket, payload || {});
     if (typeof cb === 'function') cb(res);
   });
+  socket.on('lt_toggle_ready', (_payload, cb) => {
+    const res = lotoRoomManager.toggleReady(socket);
+    if (typeof cb === 'function') cb(res);
+  });
   socket.on('lt_start_game', (payload, cb) => {
     const res = lotoRoomManager.startGame(socket, payload || {});
     if (typeof cb === 'function') cb(res);

@@ -1954,10 +1954,10 @@ body.in-loto-mode {
 }
 .lt-theme-dot.active { border-color: #fff; box-shadow: 0 0 0 2px var(--gold-bright); transform: scale(1.1); }
 
-/* Authentic 9x9 Vietnamese Lô Tô Paper Ticket */
+/* Authentic Vertical Vietnamese Lô Tô Paper Ticket (tall rectangular cells!) */
 .lt-ticket-wrap {
   width: 100%;
-  max-width: 480px;
+  max-width: 400px;
   display: flex;
   justify-content: center;
   margin: 0 auto;
@@ -1969,7 +1969,8 @@ body.in-loto-mode {
 }
 .lt-ticket {
   width: 100%;
-  max-width: 460px;
+  max-width: 375px;
+  max-height: 100%;
   background: var(--lt-bg, #7f1d1d);
   border: 3px solid var(--lt-accent, #f59e0b);
   border-radius: 12px;
@@ -1979,31 +1980,41 @@ body.in-loto-mode {
   flex-direction: column;
   gap: 5px;
 }
+.lt-ticket-header {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #fef08a;
+  text-transform: uppercase;
+  padding: 1px 0 2px;
+}
 .lt-block {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
   gap: 2px;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(0, 0, 0, 0.42);
   padding: 2px;
-  border-radius: 6px;
+  border-radius: 5px;
+  flex: 1;
 }
 .lt-row-wrap {
   display: contents;
 }
 .lt-cell {
-  aspect-ratio: 1 / 1;
-  border-radius: 4px;
+  aspect-ratio: 0.72 / 1;
+  border-radius: 3px;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 900;
-  font-size: clamp(0.76rem, 3.6vw, 1.05rem);
+  font-size: clamp(0.76rem, 3.8vw, 1.08rem);
   position: relative;
   user-select: none;
 }
 .lt-cell.blank {
   background: var(--lt-cell, #991b1b);
-  opacity: 0.72;
+  opacity: 0.78;
 }
 .lt-cell.num {
   background: #fffbeb;
@@ -2017,9 +2028,10 @@ body.in-loto-mode {
 .lt-cell.num.marked::after {
   content: '';
   position: absolute;
-  inset: 3px;
+  width: 82%;
+  aspect-ratio: 1 / 1;
   border-radius: 50%;
-  background: rgba(220, 38, 38, 0.78);
+  background: rgba(220, 38, 38, 0.8);
   border: 2px solid #fef08a;
   pointer-events: none;
 }
@@ -2027,6 +2039,28 @@ body.in-loto-mode {
   position: relative;
   z-index: 2;
   color: #fff;
+}
+.lt-spectator-box {
+  width: 100%;
+  max-width: 440px;
+  background: rgba(8, 22, 17, 0.9);
+  border: 1.5px solid var(--panel-border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+.lt-spectator-banner {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+.lt-player-chip.ready {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #10b981;
+  color: #a7f3d0;
 }
 .lt-action-bar {
   width: 100%;

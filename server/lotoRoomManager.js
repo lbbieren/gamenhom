@@ -26,6 +26,8 @@ class LotoRoomManager {
           name: cleanName,
           connected: true,
           wins: 0,
+          isReady: false,
+          isSpectator: false,
           ticket: L.generateTicket(),
         },
       ],
@@ -68,17 +70,20 @@ class LotoRoomManager {
     }
 
     const pid = playerId || `lt_${Math.random().toString(36).slice(2, 10)}`;
+    const joinMidGame = room.status === 'PLAYING';
     room.players.push({
       id: pid,
       socketId: socket.id,
       name: cleanName,
       connected: true,
       wins: 0,
+      isReady: false,
+      isSpectator: joinMidGame,
       ticket: L.generateTicket(),
     });
     this._bind(socket, code, pid);
     this._broadcast(room);
-    return { ok: true, roomCode: code, playerId: pid };
+    return { ok: true, roomCode: code, playerId: pid, isSpectator: joinMidGame };
   }
 
   leaveRoom(socket, explicit = false) {
@@ -129,16 +134,31 @@ class LotoRoomManager {
     if (!mapping) return { ok: false, error: 'Bạn chưa ở trong phòng.' };
     const room = this.rooms.get(mapping.roomCode);
     if (!room || room.status === 'PLAYING') {
-      return { ok: false, error: 'Chỉ đổi vé trước khi bắt đầu ván mới.' };
+      return { ok: false, error: 'Chỉ đổi vé khi đang ở phòng chọn vé.' };
     }
     const player = room.players.find((p) => p.id === mapping.playerId);
     if (!player) return { ok: false };
     player.ticket = L.generateTicket(themeId);
+    player.isReady = false;
     this._broadcast(room);
     return { ok: true };
   }
 
-  startGame(socket, { keepTickets = true } = {}) {
+  toggleReady(socket) {
+    const mapping = this.socketToRoom.get(socket.id);
+    if (!mapping) return { ok: false, error: 'Bạn chưa ở trong phòng.' };
+    const room = this.rooms.get(mapping.roomCode);
+    if (!room || room.status === 'PLAYING') {
+      return { ok: false, error: 'Chỉ bấm sẵn sàng ở phòng chờ.' };
+    }
+    const player = room.players.find((p) => p.id === mapping.playerId);
+    if (!player) return { ok: false };
+    player.isReady = !player.isReady;
+    this._broadcast(room);
+    return { ok: true, isReady: player.isReady };
+  }
+
+  startGame(socket) {
     const ctx = this._getHostCtx(socket);
     if (!ctx.ok) return ctx;
     const { room } = ctx;
@@ -146,9 +166,13 @@ class LotoRoomManager {
 
     room.roundNumber += 1;
     room.status = 'PLAYING';
-    if (!keepTickets) {
-      for (const p of room.players) {
-        p.ticket = L.generateTicket(p.ticket?.theme?.id);
+
+    // Promote all spectators into active players; anyone not Ready gets a fresh random ticket!
+    for (const p of room.players) {
+      p.isSpectator = false;
+      if (!p.isReady) {
+        p.ticket = L.generateTicket();
+        p.isReady = true;
       }
     }
 
@@ -157,7 +181,7 @@ class LotoRoomManager {
       calledNumbers: [],
       currentNumber: null,
       callout: 'Chủ phòng bấm "Rút số" hoặc bật Tự động kêu để bắt đầu!',
-      winner: null, // { id, name, ticket, winningRows }
+      winner: null,
     };
 
     this._broadcast(room);
@@ -174,6 +198,11 @@ class LotoRoomManager {
     this._clearTimers(room);
     room.status = 'LOBBY';
     room.game = null;
+    for (const p of room.players) {
+      p.isSpectator = false;
+      p.isReady = false;
+      p.ticket = L.generateTicket(p.ticket?.theme?.id);
+    }
     this._broadcast(room);
     return { ok: true };
   }
@@ -210,7 +239,9 @@ class LotoRoomManager {
       return { ok: false, error: 'Ván chơi chưa diễn ra.' };
     }
     const player = room.players.find((p) => p.id === mapping.playerId);
-    if (!player) return { ok: false };
+    if (!player || player.isSpectator) {
+      return { ok: false, error: 'Bạn đang ngồi xem, đợi ván sau vào dò vé nhé!' };
+    }
 
     const check = L.evaluateTicket(player.ticket.grid, room.game.calledNumbers);
     if (!check.hasKinh) {
@@ -289,15 +320,21 @@ class LotoRoomManager {
       roundNumber: room.roundNumber,
       autoDrawIntervalSec: room.autoDrawIntervalSec,
       viewerId,
+      isSpectator: Boolean(me?.isSpectator),
+      myReady: Boolean(me?.isReady),
       myTicket: me ? me.ticket : null,
-      myEval,
+      myEval: me && !me.isSpectator ? myEval : { hasKinh: false, winningRows: [], waitingRows: [] },
       players: room.players.map((p) => {
-        const ev = L.evaluateTicket(p.ticket.grid, called);
+        const ev = p.isSpectator
+          ? { hasKinh: false, winningRows: [], waitingRows: [] }
+          : L.evaluateTicket(p.ticket.grid, called);
         return {
           id: p.id,
           name: p.name,
           connected: p.connected,
           wins: p.wins,
+          isReady: p.isReady,
+          isSpectator: p.isSpectator,
           theme: p.ticket.theme.id,
           isWaitingKinh: ev.waitingRows.length > 0 && !ev.hasKinh,
           hasKinh: ev.hasKinh,

@@ -668,7 +668,10 @@
 
       <div class="lt-lobby-ticket-bar">
         <div id="ltThemePicker" class="lt-theme-picker"></div>
-        <button id="btnLtReroll" class="btn btn-secondary">🔀 Đổi vé khác</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button id="btnLtReroll" class="btn btn-secondary">🔀 Đổi vé khác</button>
+          <button id="btnLtReady" class="btn btn-emerald">✅ Chốt vé & Sẵn sàng</button>
+        </div>
       </div>
 
       <div id="ltLobbyTicketPreview" class="lt-ticket-wrap"></div>
@@ -704,7 +707,7 @@
       <button id="btnLtDraw" class="btn btn-gold hidden">🎱 Rút số</button>
       <button id="btnLtAutoDraw" class="btn btn-secondary hidden">▶ Tự động: Tắt</button>
       <button id="btnLtKinh" class="btn btn-kinh" disabled>🎉 KINH RỒI!</button>
-      <button id="btnLtNewRound" class="btn btn-gold hidden">▶ Ván mới</button>
+      <button id="btnLtNewRound" class="btn btn-gold hidden">▶ Ván mới (Chọn vé)</button>
       <button id="btnLtBackLobby" class="btn btn-secondary hidden">Phòng chờ</button>
     </div>
   </main>
