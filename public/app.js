@@ -208,7 +208,7 @@
 
   inputName.value = myName;
 
-  // Pre-fill room code from URL query (?room=48291 or ?game=caro&room=... or ?game=xidach&room=...)
+  // Pre-fill room code from URL query (?room=48291 or ?game=caro/xidach/loto&room=...)
   const urlParams = new URLSearchParams(window.location.search);
   const urlGame = urlParams.get('game');
   const urlRoom = urlParams.get('room');
@@ -218,6 +218,9 @@
   } else if (urlGame === 'xidach') {
     selectedGame = 'xidach';
     currentPreRoomView = 'XIDACH';
+  } else if (urlGame === 'loto') {
+    selectedGame = 'loto';
+    currentPreRoomView = 'LOTO';
   } else if (urlRoom) {
     inputRoomCode.value = urlRoom.replace(/\D/g, '').slice(0, 6);
     currentPreRoomView = 'ENTRY';
@@ -264,6 +267,7 @@
     tienlen: 'Tiến Lên',
     caro: 'Cờ Caro',
     xidach: 'Xì Dách',
+    loto: 'Lô Tô',
   };
 
   document.querySelectorAll('.game-tile').forEach((tile) => {
@@ -293,6 +297,12 @@
       if (window.XiDachApp) window.XiDachApp.openEntry();
       return;
     }
+    if (selectedGame === 'loto') {
+      currentPreRoomView = 'LOTO';
+      render();
+      if (window.LotoApp) window.LotoApp.openEntry();
+      return;
+    }
     currentPreRoomView = 'ENTRY';
     render();
     inputName.focus();
@@ -309,7 +319,7 @@
 
   function updateFullscreenButtons() {
     const isFs = Boolean(document.fullscreenElement);
-    ['btnFullscreen', 'btnCaroFullscreen', 'btnXdFullscreen'].forEach((id) => {
+    ['btnFullscreen', 'btnCaroFullscreen', 'btnXdFullscreen', 'btnLtFullscreen'].forEach((id) => {
       const btn = $(id);
       if (!btn) return;
       btn.textContent = isFs ? '↩ Thu nhỏ' : '⛶';
@@ -392,6 +402,8 @@
       if (caroSound) caroSound.textContent = soundEnabled ? '🔊' : '🔇';
       const xdSound = $('btnXdSound');
       if (xdSound) xdSound.textContent = soundEnabled ? '🔊' : '🔇';
+      const ltSound = $('btnLtSound');
+      if (ltSound) ltSound.textContent = soundEnabled ? '🔊' : '🔇';
       return soundEnabled;
     },
     returnToHub: () => {

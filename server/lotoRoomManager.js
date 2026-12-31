@@ -1,0 +1,346 @@
+const L = require('../engine/lotoEngine');
+const { generateRoomCode, sanitizeName } = require('./utils');
+
+class LotoRoomManager {
+  constructor(io) {
+    this.io = io;
+    this.rooms = new Map();
+    this.socketToRoom = new Map();
+  }
+
+  createRoom(socket, { name, playerId }) {
+    const cleanName = sanitizeName(name);
+    const code = generateRoomCode(this.rooms);
+    const pid = playerId || `lt_${Math.random().toString(36).slice(2, 10)}`;
+
+    const room = {
+      code,
+      hostId: pid,
+      status: 'LOBBY', // LOBBY | PLAYING | FINISHED
+      roundNumber: 0,
+      autoDrawIntervalSec: 0, // 0 = manual, 3 or 5 = auto draw
+      players: [
+        {
+          id: pid,
+          socketId: socket.id,
+          name: cleanName,
+          connected: true,
+          wins: 0,
+          ticket: L.generateTicket(),
+        },
+      ],
+      game: null,
+      autoTimer: null,
+      emptyCleanupTimer: null,
+    };
+
+    this.rooms.set(code, room);
+    this._bind(socket, code, pid);
+    this._broadcast(room);
+    return { ok: true, roomCode: code, playerId: pid };
+  }
+
+  joinRoom(socket, { roomCode, name, playerId }) {
+    const code = String(roomCode || '').trim();
+    const room = this.rooms.get(code);
+    if (!room) return { ok: false, error: 'Không tìm thấy phòng Lô Tô với mã này.' };
+
+    const cleanName = sanitizeName(name);
+
+    if (playerId) {
+      const existing = room.players.find((p) => p.id === playerId);
+      if (existing) {
+        existing.socketId = socket.id;
+        existing.connected = true;
+        if (cleanName) existing.name = cleanName;
+        if (room.emptyCleanupTimer) {
+          clearTimeout(room.emptyCleanupTimer);
+          room.emptyCleanupTimer = null;
+        }
+        this._bind(socket, code, existing.id);
+        this._broadcast(room);
+        return { ok: true, roomCode: code, playerId: existing.id, reconnected: true };
+      }
+    }
+
+    if (room.players.length >= 12) {
+      return { ok: false, error: 'Phòng Lô Tô đã đủ 12 người.' };
+    }
+
+    const pid = playerId || `lt_${Math.random().toString(36).slice(2, 10)}`;
+    room.players.push({
+      id: pid,
+      socketId: socket.id,
+      name: cleanName,
+      connected: true,
+      wins: 0,
+      ticket: L.generateTicket(),
+    });
+    this._bind(socket, code, pid);
+    this._broadcast(room);
+    return { ok: true, roomCode: code, playerId: pid };
+  }
+
+  leaveRoom(socket, explicit = false) {
+    const mapping = this.socketToRoom.get(socket.id);
+    if (!mapping) return;
+    const { roomCode, playerId } = mapping;
+    this.socketToRoom.delete(socket.id);
+    socket.leave(`lt:${roomCode}`);
+
+    const room = this.rooms.get(roomCode);
+    if (!room) return;
+
+    const idx = room.players.findIndex((p) => p.id === playerId);
+    if (idx === -1) return;
+    const player = room.players[idx];
+
+    if (room.status === 'LOBBY') {
+      room.players.splice(idx, 1);
+      if (room.players.length === 0) {
+        this._cleanupRoom(room);
+        return;
+      }
+      if (room.hostId === playerId) room.hostId = room.players[0].id;
+      this._broadcast(room);
+    } else {
+      player.connected = false;
+      player.socketId = null;
+      const anyConnected = room.players.some((p) => p.connected);
+      if (!anyConnected) {
+        this._clearTimers(room);
+        if (explicit) {
+          this._cleanupRoom(room);
+          return;
+        }
+        room.emptyCleanupTimer = setTimeout(() => {
+          if (!room.players.some((p) => p.connected)) this._cleanupRoom(room);
+        }, 60000);
+      } else if (room.hostId === playerId) {
+        const nextHost = room.players.find((p) => p.connected);
+        if (nextHost) room.hostId = nextHost.id;
+      }
+      this._broadcast(room);
+    }
+  }
+
+  rerollTicket(socket, { themeId } = {}) {
+    const mapping = this.socketToRoom.get(socket.id);
+    if (!mapping) return { ok: false, error: 'Bạn chưa ở trong phòng.' };
+    const room = this.rooms.get(mapping.roomCode);
+    if (!room || room.status === 'PLAYING') {
+      return { ok: false, error: 'Chỉ đổi vé trước khi bắt đầu ván mới.' };
+    }
+    const player = room.players.find((p) => p.id === mapping.playerId);
+    if (!player) return { ok: false };
+    player.ticket = L.generateTicket(themeId);
+    this._broadcast(room);
+    return { ok: true };
+  }
+
+  startGame(socket, { keepTickets = true } = {}) {
+    const ctx = this._getHostCtx(socket);
+    if (!ctx.ok) return ctx;
+    const { room } = ctx;
+    this._clearTimers(room);
+
+    room.roundNumber += 1;
+    room.status = 'PLAYING';
+    if (!keepTickets) {
+      for (const p of room.players) {
+        p.ticket = L.generateTicket(p.ticket?.theme?.id);
+      }
+    }
+
+    room.game = {
+      bag: L.createDrawBag(),
+      calledNumbers: [],
+      currentNumber: null,
+      callout: 'Chủ phòng bấm "Rút số" hoặc bật Tự động kêu để bắt đầu!',
+      winner: null, // { id, name, ticket, winningRows }
+    };
+
+    this._broadcast(room);
+    if (room.autoDrawIntervalSec > 0) {
+      this._startAutoTimer(room);
+    }
+    return { ok: true };
+  }
+
+  returnToLobby(socket) {
+    const ctx = this._getHostCtx(socket);
+    if (!ctx.ok) return ctx;
+    const { room } = ctx;
+    this._clearTimers(room);
+    room.status = 'LOBBY';
+    room.game = null;
+    this._broadcast(room);
+    return { ok: true };
+  }
+
+  setAutoDraw(socket, { intervalSec }) {
+    const ctx = this._getHostCtx(socket);
+    if (!ctx.ok) return ctx;
+    const { room } = ctx;
+    const sec = Number(intervalSec);
+    room.autoDrawIntervalSec = [0, 3, 5].includes(sec) ? sec : 0;
+    this._clearAutoTimer(room);
+    if (room.status === 'PLAYING' && room.autoDrawIntervalSec > 0) {
+      this._startAutoTimer(room);
+    }
+    this._broadcast(room);
+    return { ok: true };
+  }
+
+  drawNumber(socket) {
+    const ctx = this._getHostCtx(socket);
+    if (!ctx.ok) return ctx;
+    const { room } = ctx;
+    if (room.status !== 'PLAYING' || !room.game) {
+      return { ok: false, error: 'Ván Lô Tô chưa bắt đầu.' };
+    }
+    return this._executeDraw(room);
+  }
+
+  claimKinh(socket) {
+    const mapping = this.socketToRoom.get(socket.id);
+    if (!mapping) return { ok: false, error: 'Bạn chưa ở trong phòng.' };
+    const room = this.rooms.get(mapping.roomCode);
+    if (!room || room.status !== 'PLAYING' || !room.game) {
+      return { ok: false, error: 'Ván chơi chưa diễn ra.' };
+    }
+    const player = room.players.find((p) => p.id === mapping.playerId);
+    if (!player) return { ok: false };
+
+    const check = L.evaluateTicket(player.ticket.grid, room.game.calledNumbers);
+    if (!check.hasKinh) {
+      return { ok: false, error: 'Chưa đủ 5 số trên cùng 1 hàng ngang (Kinh hụt rồi)!' };
+    }
+
+    this._clearAutoTimer(room);
+    player.wins += 1;
+    room.status = 'FINISHED';
+    room.game.winner = {
+      id: player.id,
+      name: player.name,
+      ticket: player.ticket,
+      winningRows: check.winningRows,
+    };
+    room.game.callout = `🎉 KINH RỒI!!! ${player.name} đã chiến thắng (Hàng ${check.winningRows.map((r) => r + 1).join(', ')})!`;
+    this._broadcast(room);
+    return { ok: true };
+  }
+
+  _executeDraw(room) {
+    const g = room.game;
+    if (g.bag.length === 0) {
+      this._clearAutoTimer(room);
+      room.status = 'FINISHED';
+      g.callout = 'Đã rút hết cả 90 số!';
+      this._broadcast(room);
+      return { ok: false, error: 'Đã rút hết 90 số!' };
+    }
+    const num = g.bag.pop();
+    g.calledNumbers.push(num);
+    g.currentNumber = num;
+    g.callout = L.getCalloutText(num);
+    this._broadcast(room);
+    return { ok: true, number: num };
+  }
+
+  _startAutoTimer(room) {
+    this._clearAutoTimer(room);
+    if (!room.autoDrawIntervalSec || room.status !== 'PLAYING') return;
+    room.autoTimer = setInterval(() => {
+      if (room.status !== 'PLAYING' || !room.game) {
+        this._clearAutoTimer(room);
+        return;
+      }
+      this._executeDraw(room);
+    }, room.autoDrawIntervalSec * 1000);
+  }
+
+  _clearAutoTimer(room) {
+    if (room.autoTimer) {
+      clearInterval(room.autoTimer);
+      room.autoTimer = null;
+    }
+  }
+
+  _broadcast(room) {
+    for (const viewer of room.players) {
+      if (!viewer.socketId) continue;
+      const sock = this.io.sockets.sockets.get(viewer.socketId);
+      if (!sock) continue;
+      sock.emit('lt_state', this._serializeFor(room, viewer.id));
+    }
+  }
+
+  _serializeFor(room, viewerId) {
+    const g = room.game;
+    const me = room.players.find((p) => p.id === viewerId);
+    const called = g ? g.calledNumbers : [];
+    const myEval = me ? L.evaluateTicket(me.ticket.grid, called) : { hasKinh: false, winningRows: [], waitingRows: [] };
+
+    return {
+      code: room.code,
+      hostId: room.hostId,
+      status: room.status,
+      roundNumber: room.roundNumber,
+      autoDrawIntervalSec: room.autoDrawIntervalSec,
+      viewerId,
+      myTicket: me ? me.ticket : null,
+      myEval,
+      players: room.players.map((p) => {
+        const ev = L.evaluateTicket(p.ticket.grid, called);
+        return {
+          id: p.id,
+          name: p.name,
+          connected: p.connected,
+          wins: p.wins,
+          theme: p.ticket.theme.id,
+          isWaitingKinh: ev.waitingRows.length > 0 && !ev.hasKinh,
+          hasKinh: ev.hasKinh,
+        };
+      }),
+      game: g
+        ? {
+            calledNumbers: g.calledNumbers,
+            currentNumber: g.currentNumber,
+            remainingCount: g.bag.length,
+            callout: g.callout,
+            winner: g.winner,
+          }
+        : null,
+    };
+  }
+
+  _bind(socket, roomCode, playerId) {
+    socket.join(`lt:${roomCode}`);
+    this.socketToRoom.set(socket.id, { roomCode, playerId });
+  }
+
+  _getHostCtx(socket) {
+    const mapping = this.socketToRoom.get(socket.id);
+    if (!mapping) return { ok: false, error: 'Bạn chưa ở trong phòng.' };
+    const room = this.rooms.get(mapping.roomCode);
+    if (!room) return { ok: false, error: 'Phòng không tồn tại.' };
+    if (room.hostId !== mapping.playerId) return { ok: false, error: 'Chỉ chủ phòng (Người Kêu Số) mới có quyền này.' };
+    return { ok: true, room, playerId: mapping.playerId };
+  }
+
+  _clearTimers(room) {
+    this._clearAutoTimer(room);
+    if (room.emptyCleanupTimer) {
+      clearTimeout(room.emptyCleanupTimer);
+      room.emptyCleanupTimer = null;
+    }
+  }
+
+  _cleanupRoom(room) {
+    this._clearTimers(room);
+    this.rooms.delete(room.code);
+  }
+}
+
+module.exports = { LotoRoomManager };

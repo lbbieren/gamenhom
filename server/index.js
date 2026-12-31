@@ -5,6 +5,7 @@ const { Server } = require('socket.io');
 const { RoomManager } = require('./roomManager');
 const { CaroRoomManager } = require('./caroRoomManager');
 const { XiDachRoomManager } = require('./xiDachRoomManager');
+const { LotoRoomManager } = require('./lotoRoomManager');
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -27,12 +28,14 @@ app.get('/api/health', (_req, res) => {
     rooms: roomManager.rooms.size,
     caroRooms: caroRoomManager.rooms.size,
     xiDachRooms: xiDachRoomManager.rooms.size,
+    lotoRooms: lotoRoomManager.rooms.size,
   });
 });
 
 const roomManager = new RoomManager(io);
 const caroRoomManager = new CaroRoomManager(io);
 const xiDachRoomManager = new XiDachRoomManager(io);
+const lotoRoomManager = new LotoRoomManager(io);
 
 io.on('connection', (socket) => {
   socket.on('create_room', (payload, cb) => {
@@ -192,10 +195,48 @@ io.on('connection', (socket) => {
     if (typeof cb === 'function') cb(res);
   });
 
+  // --- Lô Tô 90 số Online events ---
+  socket.on('lt_create_room', (payload, cb) => {
+    const res = lotoRoomManager.createRoom(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('lt_join_room', (payload, cb) => {
+    const res = lotoRoomManager.joinRoom(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('lt_leave_room', () => {
+    lotoRoomManager.leaveRoom(socket, true);
+  });
+  socket.on('lt_reroll_ticket', (payload, cb) => {
+    const res = lotoRoomManager.rerollTicket(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('lt_start_game', (payload, cb) => {
+    const res = lotoRoomManager.startGame(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('lt_return_lobby', (_payload, cb) => {
+    const res = lotoRoomManager.returnToLobby(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('lt_set_auto', (payload, cb) => {
+    const res = lotoRoomManager.setAutoDraw(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('lt_draw', (_payload, cb) => {
+    const res = lotoRoomManager.drawNumber(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('lt_claim_kinh', (_payload, cb) => {
+    const res = lotoRoomManager.claimKinh(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+
   socket.on('disconnect', () => {
     roomManager.leaveRoom(socket);
     caroRoomManager.leaveRoom(socket);
     xiDachRoomManager.leaveRoom(socket);
+    lotoRoomManager.leaveRoom(socket);
   });
 });
 

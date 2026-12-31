@@ -54,8 +54,32 @@
         <button type="button" class="game-tile" data-game="xidach">
           <span class="game-tile-icon">🃏✨</span>
           <span class="game-tile-name">Xì Dách</span>
-          <span class="game-tile-desc">2–6 người • Xì Bàng, Ngũ Linh • Có Bot AI</span>
+          <span class="game-tile-desc">2–6 người • Xì Bàng, Ngũ Linh • Bot AI</span>
           <span class="game-tile-tag live">Đang mở</span>
+        </button>
+        <button type="button" class="game-tile" data-game="loto">
+          <span class="game-tile-icon">🎱🎊</span>
+          <span class="game-tile-name">Lô Tô</span>
+          <span class="game-tile-desc">2–12 người • Vé 9×9 chuẩn VN • Đọc số</span>
+          <span class="game-tile-tag live">Đang mở</span>
+        </button>
+        <button type="button" class="game-tile soon" data-game="cotuong">
+          <span class="game-tile-icon">🏯♟</span>
+          <span class="game-tile-name">Cờ Tướng</span>
+          <span class="game-tile-desc">Đấu 1v1 • Luật chuẩn • Bot AI</span>
+          <span class="game-tile-tag">Sắp ra mắt</span>
+        </button>
+        <button type="button" class="game-tile soon" data-game="covua">
+          <span class="game-tile-icon">♟️👑</span>
+          <span class="game-tile-name">Cờ Vua</span>
+          <span class="game-tile-desc">Đấu 1v1 • Chuẩn quốc tế • Bot AI</span>
+          <span class="game-tile-tag">Sắp ra mắt</span>
+        </button>
+        <button type="button" class="game-tile soon" data-game="masoi">
+          <span class="game-tile-icon">🐺🌙</span>
+          <span class="game-tile-name">Ma Sói</span>
+          <span class="game-tile-desc">5–12 người • Đêm/Ngày • Quản trò tự động</span>
+          <span class="game-tile-tag">Ra mắt sau</span>
         </button>
       </div>
 
@@ -582,12 +606,128 @@
     </div>
   </div>
 
+  <!-- ========== LÔ TÔ 90 SỐ ONLINE VIEWS ========== -->
+  <header id="ltTopBar" class="top-bar hidden">
+    <div class="top-left">
+      <span class="brand-mini">🎱 Game Nhóm • Lô Tô</span>
+      <button id="btnLtCopyCode" class="room-pill" title="Copy mã phòng">
+        Phòng: <strong id="ltHeaderCode">-----</strong> 📋
+      </button>
+      <button id="btnLtCopyLink" class="btn-chip" title="Copy link mời bạn bè">🔗 Link mời</button>
+    </div>
+    <div class="top-right">
+      <button id="btnLtBoard90" class="btn-icon" title="Xem bảng 90 số đã gọi">📋 90 số</button>
+      <button id="btnLtFullscreen" class="btn-icon" title="Toàn màn hình">⛶</button>
+      <button id="btnLtSound" class="btn-icon" title="Bật/tắt âm thanh">🔊</button>
+      <button id="btnLtLeave" class="btn-icon btn-danger-outline" title="Rời phòng">Thoát</button>
+    </div>
+  </header>
+
+  <!-- LÔ TÔ ENTRY -->
+  <main id="viewLtEntry" class="view-home hidden">
+    <div class="home-card">
+      <div class="entry-top-row">
+        <button id="btnLtBackToHub" class="btn-icon">← Đổi game</button>
+        <span class="hub-badge" style="margin-bottom:0">🎱 LÔ TÔ 90 SỐ VIỆT NAM</span>
+      </div>
+      <h1 style="margin-top:10px">Lô Tô</h1>
+      <p class="subtitle">Vé giấy 9×9 chuẩn Tết Việt Nam (2–12 người) • Kêu số tự động có giọng đọc tiếng Việt</p>
+
+      <div class="form-group">
+        <label for="ltInputName">Tên hiển thị của bạn</label>
+        <input id="ltInputName" type="text" maxlength="18" placeholder="VD: Minh, Hùng, Thảo..." autocomplete="off" />
+      </div>
+
+      <div class="home-grid">
+        <section class="home-box">
+          <h3>Tạo phòng Lô Tô mới</h3>
+          <p class="muted" style="font-size:0.82rem">Bạn sẽ là Người Kêu Số (chọn kêu tay hoặc máy tự đọc số 3s/5s).</p>
+          <button id="btnLtCreate" class="btn btn-gold btn-full">Tạo phòng & Lấy mã số</button>
+        </section>
+
+        <section class="home-box">
+          <h3>Vào phòng của bạn bè</h3>
+          <input id="ltInputCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Nhập mã phòng (VD: 48291)" autocomplete="off" />
+          <button id="btnLtJoin" class="btn btn-emerald btn-full">Vào phòng ngay</button>
+        </section>
+      </div>
+      <div id="ltEntryError" class="error-banner hidden"></div>
+    </div>
+  </main>
+
+  <!-- LÔ TÔ LOBBY -->
+  <main id="viewLtLobby" class="view-lobby hidden">
+    <div class="lobby-container">
+      <div class="lobby-header">
+        <div>
+          <h2>Phòng Lô Tô <span id="ltLobbyCode" class="gold-text">-----</span></h2>
+          <p class="muted">Chọn màu tờ vé may mắn của bạn trước khi bắt đầu gọi số!</p>
+        </div>
+        <button id="btnLtLobbyCopyLink" class="btn btn-gold">🔗 Copy link mời bạn</button>
+      </div>
+
+      <div class="lt-lobby-ticket-bar">
+        <div id="ltThemePicker" class="lt-theme-picker"></div>
+        <button id="btnLtReroll" class="btn btn-secondary">🔀 Đổi vé khác</button>
+      </div>
+
+      <div id="ltLobbyTicketPreview" class="lt-ticket-wrap"></div>
+
+      <div id="ltLobbyPlayers" class="lt-players-chips"></div>
+
+      <div id="ltHostControls" class="host-controls hidden">
+        <div class="host-action-row" style="justify-content:flex-end">
+          <button id="btnLtStart" class="btn btn-gold btn-lg">▶ Bắt đầu gọi số</button>
+        </div>
+      </div>
+      <div id="ltGuestWait" class="guest-wait hidden">Đang chờ chủ phòng bắt đầu gọi số...</div>
+    </div>
+  </main>
+
+  <!-- LÔ TÔ ACTIVE GAME (Mobile-First Portrait 100dvh!) -->
+  <main id="viewLtGame" class="lt-game-view hidden">
+    <div class="lt-caller-bar">
+      <div id="ltCurrentBall" class="lt-ball">--</div>
+      <div class="lt-caller-info">
+        <div id="ltCalloutText" class="lt-callout-text">Chuẩn bị gọi số...</div>
+        <div id="ltRecentStrip" class="lt-recent-strip"></div>
+      </div>
+      <button id="btnLtVoice" class="btn-icon" title="Bật/tắt giọng đọc tiếng Việt">🗣️ Đọc</button>
+    </div>
+
+    <div id="ltPlayersStatus" class="lt-players-status"></div>
+
+    <div id="ltGameTicket" class="lt-ticket-wrap lt-ticket-live"></div>
+
+    <div class="lt-action-bar">
+      <button id="btnLtAutoMark" class="btn btn-secondary">☑ Tự dò: Tắt</button>
+      <button id="btnLtDraw" class="btn btn-gold hidden">🎱 Rút số</button>
+      <button id="btnLtAutoDraw" class="btn btn-secondary hidden">▶ Tự động: Tắt</button>
+      <button id="btnLtKinh" class="btn btn-kinh" disabled>🎉 KINH RỒI!</button>
+      <button id="btnLtNewRound" class="btn btn-gold hidden">▶ Ván mới</button>
+      <button id="btnLtBackLobby" class="btn btn-secondary hidden">Phòng chờ</button>
+    </div>
+  </main>
+
+  <!-- LÔ TÔ 90-NUMBER BOARD MODAL -->
+  <div id="modalLtBoard90" class="modal-backdrop hidden">
+    <div class="modal-card rules-modal">
+      <div class="modal-head">
+        <h2>📋 Bảng 90 số đã gọi (<span id="ltCalledCount">0</span>/90)</h2>
+        <button id="btnCloseLtBoard90" class="btn-icon">✕</button>
+      </div>
+      <div id="ltBoard90Grid" class="lt-board90-grid"></div>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/engine/tienLenEngine.js"></script>
   <script src="/engine/caroEngine.js"></script>
   <script src="/engine/xiDachEngine.js"></script>
+  <script src="/engine/lotoEngine.js"></script>
   <script src="/app.js"></script>
   <script src="/caro.js"></script>
   <script src="/xidach.js"></script>
+  <script src="/loto.js"></script>
 </body>
 </html>
