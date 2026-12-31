@@ -147,10 +147,13 @@
   }
 
   /**
-   * Detect the Tiến Lên Miền Nam combo type of a set of cards.
+   * Detect the Tiến Lên combo type of a set of cards.
+   * Options:
+   *   mode: 'NAM' (default) | 'BAC' (Theo nước / Miền Bắc: same-color pairs, same-suit straights)
    * Returns null if invalid.
    */
-  function detectCombo(rawCards) {
+  function detectCombo(rawCards, options = {}) {
+    const { mode = 'NAM' } = options;
     if (!Array.isArray(rawCards) || rawCards.length === 0) return null;
     const cards = sortCards(rawCards);
     const n = cards.length;
@@ -168,6 +171,8 @@
         label: cards[0].rank === 12 ? 'Heo' : 'Rác',
         length: 1,
         rank: cards[0].rank,
+        suit: cards[0].suit,
+        isRed: cards[0].isRed,
         power: highCard.power,
         highCard,
         cards,
@@ -177,11 +182,16 @@
     const allSameRank = cards.every((c) => c.rank === cards[0].rank);
     if (allSameRank) {
       if (n === 2) {
+        // In Theo nước (BAC), pairs MUST be same color (red+red or black+black)
+        if (mode === 'BAC' && cards[0].isRed !== cards[1].isRed) {
+          return null;
+        }
         return {
           type: 'PAIR',
-          label: cards[0].rank === 12 ? 'Đôi Heo' : 'Đôi',
+          label: cards[0].rank === 12 ? 'Đôi Heo' : (mode === 'BAC' ? (cards[0].isRed ? 'Đôi đỏ' : 'Đôi đen') : 'Đôi'),
           length: 2,
           rank: cards[0].rank,
+          isRed: cards[0].isRed,
           power: highCard.power,
           highCard,
           cards,
@@ -222,11 +232,16 @@
         }
       }
       if (isStraight) {
+        // In Theo nước (BAC), straights MUST be same suit (đồng chất)
+        if (mode === 'BAC' && !cards.every((c) => c.suit === cards[0].suit)) {
+          return null;
+        }
         return {
           type: 'STRAIGHT',
-          label: `Sảnh ${n} lá`,
+          label: mode === 'BAC' ? `Sảnh ${n} lá ${highCard.symbol}` : `Sảnh ${n} lá`,
           length: n,
           rank: highCard.rank,
+          suit: highCard.suit,
           power: highCard.power,
           highCard,
           cards,
@@ -242,6 +257,10 @@
         const c1 = cards[i * 2];
         const c2 = cards[i * 2 + 1];
         if (c1.rank !== c2.rank) {
+          isConsecPairs = false;
+          break;
+        }
+        if (mode === 'BAC' && c1.isRed !== c2.isRed) {
           isConsecPairs = false;
           break;
         }
@@ -304,10 +323,11 @@
    * Check whether playCombo can legally beat tableCombo.
    * Options:
    *   isPassedInRound: boolean (if true, ONLY 4 đôi thông may jump in)
+   *   mode: 'NAM' (default) | 'BAC' (Theo nước / Miền Bắc)
    * Returns { valid: boolean, isChop: boolean, chopValue: number, reason?: string }
    */
   function canBeat(playCombo, tableCombo, options = {}) {
-    const { isPassedInRound = false } = options;
+    const { isPassedInRound = false, mode = 'NAM' } = options;
     if (!playCombo) {
       return { valid: false, isChop: false, chopValue: 0, reason: 'Bộ bài không hợp lệ' };
     }
@@ -390,6 +410,70 @@
       return { valid: false, isChop: false, chopValue: 0, reason: 'Đôi thông phải cùng độ dài' };
     }
 
+    // --- Theo nước (Miền Bắc) strict suit/color matching ---
+    if (mode === 'BAC') {
+      if (playCombo.type === 'SINGLE') {
+        // Lá 2 đè được mọi chất rác (nếu bàn không phải 2); 2 vs 2 thì so power bình thường
+        if (playCombo.rank === 12 && tableCombo.rank < 12) {
+          return { valid: true, isChop: false, chopValue: 0 };
+        }
+        if (playCombo.rank === 12 && tableCombo.rank === 12) {
+          return playCombo.power > tableCombo.power
+            ? { valid: true, isChop: false, chopValue: 0 }
+            : { valid: false, isChop: false, chopValue: 0, reason: 'Heo phải lớn hơn Heo trên bàn' };
+        }
+        if (playCombo.highCard.suit !== tableCombo.highCard.suit) {
+          return {
+            valid: false,
+            isChop: false,
+            chopValue: 0,
+            reason: `Theo nước: Rác phải cùng chất ${tableCombo.highCard.symbol} (hoặc đè bằng lá 2)`,
+          };
+        }
+        if (playCombo.rank > tableCombo.rank) {
+          return { valid: true, isChop: false, chopValue: 0 };
+        }
+        return { valid: false, isChop: false, chopValue: 0, reason: 'Bài đánh phải lớn hơn bài trên bàn' };
+      }
+
+      if (playCombo.type === 'PAIR') {
+        if (playCombo.highCard.isRed !== tableCombo.highCard.isRed) {
+          return {
+            valid: false,
+            isChop: false,
+            chopValue: 0,
+            reason: `Theo nước: Đôi phải cùng màu (${tableCombo.highCard.isRed ? 'Đỏ ♦♥' : 'Đen ♠♣'})`,
+          };
+        }
+        if (playCombo.rank > tableCombo.rank) {
+          return { valid: true, isChop: false, chopValue: 0 };
+        }
+        return { valid: false, isChop: false, chopValue: 0, reason: 'Đôi đánh phải lớn hơn đôi trên bàn' };
+      }
+
+      if (playCombo.type === 'STRAIGHT') {
+        if (playCombo.highCard.suit !== tableCombo.highCard.suit) {
+          return {
+            valid: false,
+            isChop: false,
+            chopValue: 0,
+            reason: `Theo nước: Sảnh phải cùng chất ${tableCombo.highCard.symbol}`,
+          };
+        }
+        if (playCombo.rank > tableCombo.rank) {
+          return { valid: true, isChop: false, chopValue: 0 };
+        }
+        return { valid: false, isChop: false, chopValue: 0, reason: 'Sảnh đánh phải lớn hơn sảnh trên bàn' };
+      }
+
+      // TRIPLE (Sám cô): lớn hơn đè được tự do theo luật đã chốt
+      if (playCombo.power > tableCombo.power) {
+        return { valid: true, isChop: false, chopValue: 0 };
+      }
+      return { valid: false, isChop: false, chopValue: 0, reason: 'Bài đánh phải lớn hơn bài trên bàn' };
+    }
+
+    // --- Miền Nam (default) ---
     if (playCombo.power > tableCombo.power) {
       return { valid: true, isChop: false, chopValue: 0 };
     }
@@ -521,10 +605,10 @@
 
   /**
    * Find all valid candidate combos in hand that can beat tableCombo.
-   * Used both for AI Bot and for checking if a passed player can jump in with 4 đôi thông.
+   * Supports both 'NAM' and 'BAC' (Theo nước) modes.
    */
   function findPlayableCombos(hand, tableCombo, options = {}) {
-    const { isPassedInRound = false, mustContainCardId = null } = options;
+    const { isPassedInRound = false, mustContainCardId = null, mode = 'NAM' } = options;
     const sorted = sortCards(hand);
     const byRank = Array.from({ length: 13 }, () => []);
     for (const c of sorted) byRank[c.rank].push(c);
@@ -533,9 +617,13 @@
 
     const addIfValid = (cards) => {
       if (mustContainCardId && !cards.some((c) => c.id === mustContainCardId)) return;
-      const combo = detectCombo(cards);
+      // In BAC mode, disallow playing 2 as the final card(s) emptying the hand
+      if (mode === 'BAC' && cards.length === hand.length && cards.some((c) => c.rank === 12)) {
+        return;
+      }
+      const combo = detectCombo(cards, { mode });
       if (!combo) return;
-      const res = canBeat(combo, tableCombo, { isPassedInRound });
+      const res = canBeat(combo, tableCombo, { isPassedInRound, mode });
       if (res.valid) {
         candidates.push({ combo, ...res });
       }
@@ -550,8 +638,13 @@
     if (!isPassedInRound && (!tableCombo || tableCombo.type === 'PAIR')) {
       for (let r = 0; r < 13; r++) {
         const g = byRank[r];
-        if (g.length >= 2) {
-          // Include lowest pair and highest pair of this rank
+        if (g.length < 2) continue;
+        if (mode === 'BAC') {
+          const blacks = g.filter((c) => !c.isRed);
+          const reds = g.filter((c) => c.isRed);
+          if (blacks.length === 2) addIfValid(blacks);
+          if (reds.length === 2) addIfValid(reds);
+        } else {
           addIfValid([g[0], g[1]]);
           if (g.length > 2) addIfValid([g[g.length - 2], g[g.length - 1]]);
           if (mustContainCardId && g.some((c) => c.id === mustContainCardId)) {
@@ -574,7 +667,7 @@
       }
     }
 
-    // Quads (can beat QUAD, single 2, pair 2, 3 đôi thông)
+    // Quads
     if (!isPassedInRound) {
       for (let r = 0; r < 13; r++) {
         if (byRank[r].length === 4) addIfValid(byRank[r]);
@@ -584,29 +677,54 @@
     // Straights
     if (!isPassedInRound && (!tableCombo || tableCombo.type === 'STRAIGHT')) {
       const targetLen = tableCombo ? tableCombo.length : null;
-      for (let start = 0; start <= 9; start++) {
-        if (byRank[start].length === 0) continue;
-        const maxLen = 12 - start;
-        for (let len = 3; len <= maxLen; len++) {
-          if (targetLen && len !== targetLen) continue;
-          let ok = true;
-          const seq = [];
-          for (let k = 0; k < len; k++) {
-            const g = byRank[start + k];
-            if (g.length === 0) {
-              ok = false;
-              break;
-            }
-            // Pick highest suit on the last card if needed to beat table, else lowest
-            if (mustContainCardId && g.some((c) => c.id === mustContainCardId)) {
-              seq.push(g.find((c) => c.id === mustContainCardId));
-            } else if (k === len - 1 && tableCombo) {
-              seq.push(g[g.length - 1]);
-            } else {
-              seq.push(g[0]);
+      if (mode === 'BAC') {
+        // Same-suit straights only
+        for (let suit = 0; suit < 4; suit++) {
+          const suitedByRank = Array.from({ length: 12 }, () => null);
+          for (const c of sorted) {
+            if (c.rank < 12 && c.suit === suit) suitedByRank[c.rank] = c;
+          }
+          for (let start = 0; start <= 9; start++) {
+            if (!suitedByRank[start]) continue;
+            for (let len = 3; len <= 12 - start; len++) {
+              if (targetLen && len !== targetLen) continue;
+              const seq = [];
+              let ok = true;
+              for (let k = 0; k < len; k++) {
+                if (!suitedByRank[start + k]) {
+                  ok = false;
+                  break;
+                }
+                seq.push(suitedByRank[start + k]);
+              }
+              if (ok) addIfValid(seq);
             }
           }
-          if (ok) addIfValid(seq);
+        }
+      } else {
+        for (let start = 0; start <= 9; start++) {
+          if (byRank[start].length === 0) continue;
+          const maxLen = 12 - start;
+          for (let len = 3; len <= maxLen; len++) {
+            if (targetLen && len !== targetLen) continue;
+            let ok = true;
+            const seq = [];
+            for (let k = 0; k < len; k++) {
+              const g = byRank[start + k];
+              if (g.length === 0) {
+                ok = false;
+                break;
+              }
+              if (mustContainCardId && g.some((c) => c.id === mustContainCardId)) {
+                seq.push(g.find((c) => c.id === mustContainCardId));
+              } else if (k === len - 1 && tableCombo) {
+                seq.push(g[g.length - 1]);
+              } else {
+                seq.push(g[0]);
+              }
+            }
+            if (ok) addIfValid(seq);
+          }
         }
       }
     }
@@ -619,14 +737,25 @@
         const seq = [];
         for (let k = 0; k < pairLen; k++) {
           const g = byRank[start + k];
-          if (g.length < 2) {
-            ok = false;
-            break;
-          }
-          if (k === pairLen - 1) {
-            seq.push(g[g.length - 2], g[g.length - 1]);
+          if (mode === 'BAC') {
+            const blacks = g.filter((c) => !c.isRed);
+            const reds = g.filter((c) => c.isRed);
+            const pair = reds.length === 2 ? reds : blacks.length === 2 ? blacks : null;
+            if (!pair) {
+              ok = false;
+              break;
+            }
+            seq.push(pair[0], pair[1]);
           } else {
-            seq.push(g[0], g[1]);
+            if (g.length < 2) {
+              ok = false;
+              break;
+            }
+            if (k === pairLen - 1) {
+              seq.push(g[g.length - 2], g[g.length - 1]);
+            } else {
+              seq.push(g[0], g[1]);
+            }
           }
         }
         if (ok) addIfValid(seq);
@@ -641,34 +770,36 @@
    * Returns array of card IDs to play, or null to pass.
    */
   function chooseBotMove(hand, tableCombo, options = {}) {
-    const { isPassedInRound = false, mustContainCardId = null } = options;
+    const { isPassedInRound = false, mustContainCardId = null, mode = 'NAM' } = options;
     const candidates = findPlayableCombos(hand, tableCombo, {
       isPassedInRound,
       mustContainCardId,
+      mode,
     });
     if (candidates.length === 0) return null;
 
-    // Opening a new round: prefer longest combo (straight/triple/pair) that uses low cards and saves 2s
+    // In BAC mode, when hand is small (<= 3 cards) and holds a 2, play 2 early so we don't get stuck with 2 last!
+    if (mode === 'BAC' && !tableCombo && hand.length <= 3) {
+      const twoMove = candidates.find((c) => c.combo.cards.some((x) => x.rank === 12));
+      if (twoMove) return twoMove.combo.cards.map((c) => c.id);
+    }
+
     if (!tableCombo) {
       candidates.sort((a, b) => {
         const aHasTwo = a.combo.cards.some((c) => c.rank === 12) ? 1 : 0;
         const bHasTwo = b.combo.cards.some((c) => c.rank === 12) ? 1 : 0;
         if (aHasTwo !== bHasTwo) return aHasTwo - bHasTwo;
-        // Prefer multi-card combos to shed cards faster, unless power is huge
         if (b.combo.length !== a.combo.length) return b.combo.length - a.combo.length;
         return a.combo.power - b.combo.power;
       });
       return candidates[0].combo.cards.map((c) => c.id);
     }
 
-    // Responding to a table combo: prefer chopping if available, otherwise smallest winning combo
     candidates.sort((a, b) => {
       if (a.isChop !== b.isChop) return a.isChop ? -1 : 1;
       return a.combo.power - b.combo.power;
     });
 
-    // If bot has many cards (>4) and the only non-chop play is a 2 against a small single (<J), sometimes pass?
-    // Keep it active so bot games feel snappy and competitive!
     return candidates[0].combo.cards.map((c) => c.id);
   }
 

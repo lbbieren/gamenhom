@@ -15,6 +15,7 @@
         Phòng: <strong id="headerRoomCode">-----</strong> 📋
       </button>
       <button id="btnCopyLink" class="btn-chip" title="Copy link mời bạn bè">🔗 Link mời</button>
+      <span id="headerMode" class="mode-pill">Miền Nam</span>
       <span id="headerBet" class="bet-pill">Cược: 1,000</span>
     </div>
     <div class="top-right">
@@ -85,6 +86,34 @@
               <option value="5000">5,000 chip</option>
             </select>
           </div>
+          <details class="settings-details">
+            <summary>⚙️ Cài đặt luật phòng (Mặc định: Miền Nam)</summary>
+            <div class="settings-fields">
+              <label>Chế độ chơi:
+                <select id="createMode">
+                  <option value="NAM" selected>Tiến Lên Miền Nam (Mặc định)</option>
+                  <option value="BAC">Theo nước — Miền Bắc (Đồng chất/màu)</option>
+                </select>
+              </label>
+              <label>Kiểu kết thúc ván:
+                <select id="createEndMode">
+                  <option value="RANKING" selected>Phân hạng Nhất-Nhì-Ba-Bét</option>
+                  <option value="WINNER_TAKES_ALL">Nhất ăn tất (Đếm lá)</option>
+                </select>
+              </label>
+              <label>Thời gian suy nghĩ:
+                <select id="createTurnSec">
+                  <option value="15">15 giây</option>
+                  <option value="25" selected>25 giây (Mặc định)</option>
+                  <option value="40">40 giây</option>
+                </select>
+              </label>
+              <div class="settings-checks">
+                <label class="check-label"><input id="createInstantWin" type="checkbox" checked /> Tới Trắng</label>
+                <label class="check-label"><input id="createThoiCong" type="checkbox" checked /> Thối & Cóng</label>
+              </div>
+            </div>
+          </details>
           <button id="btnCreateRoom" class="btn btn-gold btn-full">Tạo phòng & Lấy mã số</button>
         </section>
 
@@ -115,11 +144,24 @@
         </div>
       </div>
 
+      <div id="lobbySettingsSummary" class="lobby-settings-summary"></div>
       <div id="lobbySeats" class="seats-grid"></div>
 
       <div id="hostControls" class="host-controls hidden">
-        <div class="host-left">
-          <label>Mức cược 1x:
+        <div class="host-settings-grid">
+          <label>Chế độ:
+            <select id="lobbyModeSelect">
+              <option value="NAM">Tiến Lên Miền Nam</option>
+              <option value="BAC">Theo nước (Miền Bắc)</option>
+            </select>
+          </label>
+          <label>Kết thúc:
+            <select id="lobbyEndModeSelect">
+              <option value="RANKING">Nhất-Nhì-Ba-Bét</option>
+              <option value="WINNER_TAKES_ALL">Nhất ăn tất (Đếm lá)</option>
+            </select>
+          </label>
+          <label>Cược 1x:
             <select id="lobbyBetSelect">
               <option value="100">100</option>
               <option value="500">500</option>
@@ -129,9 +171,20 @@
               <option value="10000">10,000</option>
             </select>
           </label>
-          <button id="btnAddBot" class="btn btn-secondary">🤖 + Thêm Bot AI</button>
+          <label>Thời gian:
+            <select id="lobbyTurnSecSelect">
+              <option value="15">15s</option>
+              <option value="25">25s</option>
+              <option value="40">40s</option>
+            </select>
+          </label>
+          <label class="check-label"><input id="lobbyInstantWin" type="checkbox" checked /> Tới Trắng</label>
+          <label class="check-label"><input id="lobbyThoiCong" type="checkbox" checked /> Thối & Cóng</label>
         </div>
-        <button id="btnStartGame" class="btn btn-gold btn-lg">▶ Bắt đầu chia bài</button>
+        <div class="host-action-row">
+          <button id="btnAddBot" class="btn btn-secondary">🤖 + Thêm Bot AI</button>
+          <button id="btnStartGame" class="btn btn-gold btn-lg">▶ Bắt đầu chia bài</button>
+        </div>
       </div>
 
       <div id="guestWaitMsg" class="guest-wait hidden">
@@ -237,6 +290,15 @@
           <li><strong>Tới Trắng:</strong> Sảnh rồng (3→A), Tứ quý 2, 5 đôi thông, 6 đôi bất kỳ (và ván đầu: Tứ quý 3 hoặc 3 đôi thông có 3♠).</li>
           <li><strong>Cóng (-4x + Thối):</strong> Chưa đánh được lá nào khi đã có người về Nhất.</li>
           <li><strong>Thối (người Bét):</strong> 2 đen (-1x), 2 đỏ (-2x), 3 đôi thông (-2x), Tứ quý (-3x), 4 đôi thông (-4x).</li>
+          <li><strong>Chế độ Theo nước (Miền Bắc):</strong>
+            <ul>
+              <li><strong>Rác:</strong> phải đánh <strong>cùng chất</strong> và lớn hơn (riêng lá <code>2</code> đè được mọi chất rác).</li>
+              <li><strong>Đôi:</strong> phải <strong>cùng màu</strong> (Đôi đỏ <code>♦♥</code> đỡ Đôi đỏ, Đôi đen <code>♠♣</code> đỡ Đôi đen).</li>
+              <li><strong>Sảnh:</strong> phải <strong>đồng chất & cùng nước</strong> (VD: <code>4♠-5♠-6♠</code> chỉ đỡ bằng sảnh <code>♠</code> lớn hơn).</li>
+              <li><strong>Sám cô:</strong> lớn hơn đè được tự do.</li>
+              <li><strong>Cấm về 2 cuối:</strong> không được đánh lá <code>2</code> làm lá cuối cùng để thắng.</li>
+            </ul>
+          </li>
         </ul>
       </div>
     </div>

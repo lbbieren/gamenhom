@@ -89,3 +89,56 @@ test('RoomManager auto-closes room when last human explicitly leaves mid-game', 
   rm.leaveRoom(hostSocket, true);
   assert.equal(rm.rooms.has(created.roomCode), false, 'Empty room must be cleaned up immediately');
 });
+
+test('RoomManager Theo nước (BAC) + Nhất ăn tất (WINNER_TAKES_ALL) simulation finishes cleanly with chip conservation', () => {
+  const io = createMockIo();
+  const rm = new RoomManager(io);
+  const hostSocket = createMockSocket('sock_host_bac', io);
+
+  const created = rm.createRoom(hostSocket, {
+    name: 'Host BAC',
+    bet: 500,
+    settings: {
+      mode: 'BAC',
+      endMode: 'WINNER_TAKES_ALL',
+      turnSeconds: 15,
+      enableInstantWin: false,
+      enableThoiCong: true,
+    },
+  });
+  assert.equal(created.ok, true);
+  rm.addBot(hostSocket);
+  rm.addBot(hostSocket);
+  rm.addBot(hostSocket);
+
+  const room = rm.rooms.get(created.roomCode);
+  assert.equal(room.settings.mode, 'BAC');
+  assert.equal(room.settings.endMode, 'WINNER_TAKES_ALL');
+  rm.startGame(hostSocket);
+  rm._clearTimers(room);
+
+  let steps = 0;
+  while (room.status === 'PLAYING' && steps < 400) {
+    steps++;
+    const g = room.game;
+    const pid = g.turnPlayerId;
+    const move = E.chooseBotMove(g.hands[pid], g.tableCombo, {
+      isPassedInRound: g.passedIds.includes(pid),
+      mustContainCardId: g.mustContainCardId,
+      mode: 'BAC',
+    });
+    if (move && move.length > 0) {
+      const res = rm._executePlay(room, pid, move);
+      assert.equal(res.ok, true, `BAC move failed: ${res.error}`);
+    } else if (g.tableCombo) {
+      assert.equal(rm._executePass(room, pid).ok, true);
+    } else {
+      rm._endTrick(room);
+    }
+    rm._clearTimers(room);
+  }
+
+  assert.equal(room.status, 'ROUND_OVER');
+  const totalChips = room.players.reduce((s, p) => s + p.chips, 0);
+  assert.equal(totalChips, 40000, 'Total chips must remain zero-sum in BAC + WINNER_TAKES_ALL');
+});

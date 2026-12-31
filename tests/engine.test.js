@@ -102,3 +102,35 @@ test('calculateThoi accurately scores remaining 2s, quads, and consecutive pairs
   // 2♠ (1) + 2♥ (2) + Quad 8 (3) + 3 đôi thông 3-4-5 (2) = 8
   assert.equal(thoi.totalUnits, 8);
 });
+
+test('Theo nước (Miền Bắc) enforces same-suit singles/straights, same-color pairs, free triples, and 2 beating any single suit', () => {
+  const opt = { mode: 'BAC' };
+
+  // Mixed-color pair invalid; same-color pair valid
+  assert.equal(E.detectCombo(cards('7S', '7H'), opt), null);
+  const redPair7 = E.detectCombo(cards('7D', '7H'), opt);
+  const blackPair8 = E.detectCombo(cards('8S', '8C'), opt);
+  const redPair8 = E.detectCombo(cards('8D', '8H'), opt);
+  assert.ok(redPair7 && blackPair8 && redPair8);
+  assert.equal(E.canBeat(blackPair8, redPair7, opt).valid, false);
+  assert.equal(E.canBeat(redPair8, redPair7, opt).valid, true);
+
+  // Mixed-suit straight invalid; same-suit straight valid & must match suit
+  assert.equal(E.detectCombo(cards('4S', '5H', '6S'), opt), null);
+  const sSpade1 = E.detectCombo(cards('4S', '5S', '6S'), opt);
+  const sHeart = E.detectCombo(cards('5H', '6H', '7H'), opt);
+  const sSpade2 = E.detectCombo(cards('5S', '6S', '7S'), opt);
+  assert.equal(E.canBeat(sHeart, sSpade1, opt).valid, false);
+  assert.equal(E.canBeat(sSpade2, sSpade1, opt).valid, true);
+
+  // Single must match suit, EXCEPT 2 beats any non-2 suit
+  assert.equal(E.canBeat(E.detectCombo(cards('8S'), opt), E.detectCombo(cards('5H'), opt), opt).valid, false);
+  assert.equal(E.canBeat(E.detectCombo(cards('8H'), opt), E.detectCombo(cards('5H'), opt), opt).valid, true);
+  assert.equal(E.canBeat(E.detectCombo(cards('2S'), opt), E.detectCombo(cards('AH'), opt), opt).valid, true);
+
+  // Triple beats freely by rank
+  assert.equal(
+    E.canBeat(E.detectCombo(cards('9S', '9C', '9D'), opt), E.detectCombo(cards('6C', '6D', '6H'), opt), opt).valid,
+    true
+  );
+});

@@ -297,7 +297,14 @@
     if (!name) return showHomeError('Vui lòng nhập tên của bạn.');
     localStorage.setItem('tl_player_name', name);
     homeError.classList.add('hidden');
-    socket.emit('create_room', { name, playerId: myPlayerId, bet: Number(selectBet.value) }, (res) => {
+    const settings = {
+      mode: $('createMode').value,
+      endMode: $('createEndMode').value,
+      turnSeconds: Number($('createTurnSec').value),
+      enableInstantWin: $('createInstantWin').checked,
+      enableThoiCong: $('createThoiCong').checked,
+    };
+    socket.emit('create_room', { name, playerId: myPlayerId, bet: Number(selectBet.value), settings }, (res) => {
       if (!res || !res.ok) return showHomeError(res?.error || 'Không thể tạo phòng.');
       myPlayerId = res.playerId;
       localStorage.setItem('tl_player_id', myPlayerId);
@@ -391,11 +398,28 @@
     });
   });
 
-  $('lobbyBetSelect').addEventListener('change', (e) => {
-    socket.emit('update_settings', { bet: Number(e.target.value) }, (res) => {
-      if (res && !res.ok) showToast(res.error);
-    });
-  });
+  function emitLobbySettingsUpdate() {
+    socket.emit(
+      'update_settings',
+      {
+        bet: Number($('lobbyBetSelect').value),
+        settings: {
+          mode: $('lobbyModeSelect').value,
+          endMode: $('lobbyEndModeSelect').value,
+          turnSeconds: Number($('lobbyTurnSecSelect').value),
+          enableInstantWin: $('lobbyInstantWin').checked,
+          enableThoiCong: $('lobbyThoiCong').checked,
+        },
+      },
+      (res) => {
+        if (res && !res.ok) showToast(res.error);
+      }
+    );
+  }
+
+  ['lobbyBetSelect', 'lobbyModeSelect', 'lobbyEndModeSelect', 'lobbyTurnSecSelect', 'lobbyInstantWin', 'lobbyThoiCong'].forEach(
+    (id) => $(id).addEventListener('change', emitLobbySettingsUpdate)
+  );
 
   $('btnStartGame').addEventListener('click', () => {
     socket.emit('start_game', {}, (res) => {
@@ -437,9 +461,11 @@
     const cycleKey = `${roomState.roundNumber}:${g.tableCombo ? g.tableCombo.cards.map((c) => c.id).join(',') : 'OPEN'}:${g.myHand.map((c) => c.id).join(',')}`;
 
     if (hintCycle.key !== cycleKey) {
+      const mode = roomState.settings?.mode || 'NAM';
       const raw = E.findPlayableCombos(g.myHand, g.tableCombo, {
         isPassedInRound: !isMyTurn || me?.passed,
         mustContainCardId: g.mustContainCardId,
+        mode,
       });
 
       // Deduplicate by exact card IDs
@@ -787,7 +813,9 @@
     }
 
     topBar.classList.remove('hidden');
+    const st = roomState.settings || { mode: 'NAM', endMode: 'RANKING', turnSeconds: 25, enableInstantWin: true, enableThoiCong: true };
     $('headerRoomCode').textContent = roomState.code;
+    $('headerMode').textContent = st.mode === 'BAC' ? 'Theo nước (Bắc)' : 'Miền Nam';
     $('headerBet').textContent = `Cược: ${roomState.bet.toLocaleString()}`;
     viewHub.classList.add('hidden');
     viewHome.classList.add('hidden');
@@ -813,8 +841,24 @@
 
   function renderLobby() {
     const isHost = roomState.hostId === roomState.viewerId;
+    const st = roomState.settings || { mode: 'NAM', endMode: 'RANKING', turnSeconds: 25, enableInstantWin: true, enableThoiCong: true };
     $('lobbyCode').textContent = roomState.code;
     $('lobbyBetSelect').value = String(roomState.bet);
+    $('lobbyModeSelect').value = st.mode;
+    $('lobbyEndModeSelect').value = st.endMode;
+    $('lobbyTurnSecSelect').value = String(st.turnSeconds);
+    $('lobbyInstantWin').checked = Boolean(st.enableInstantWin);
+    $('lobbyThoiCong').checked = Boolean(st.enableThoiCong);
+
+    const summaryParts = [
+      st.mode === 'BAC' ? '🌊 Theo nước (Miền Bắc)' : '🌴 Tiến Lên Miền Nam',
+      st.endMode === 'WINNER_TAKES_ALL' ? 'Nhất ăn tất (Đếm lá)' : 'Nhất-Nhì-Ba-Bét',
+      `⏱ ${st.turnSeconds}s/lượt`,
+      `💰 ${roomState.bet.toLocaleString()}/1x`,
+      st.enableInstantWin ? 'Tới Trắng: Bật' : 'Tới Trắng: Tắt',
+      st.enableThoiCong ? 'Thối/Cóng: Bật' : 'Thối/Cóng: Tắt',
+    ];
+    $('lobbySettingsSummary').textContent = summaryParts.join('  •  ');
 
     const grid = $('lobbySeats');
     grid.innerHTML = '';
@@ -1117,9 +1161,21 @@
       return;
     }
 
-    const combo = E.detectCombo(selectedCards);
+    const mode = roomState.settings?.mode || 'NAM';
+    const combo = E.detectCombo(selectedCards, { mode });
     if (!combo) {
-      preview.textContent = '✗ Tổ hợp bài không hợp lệ';
+      preview.textContent =
+        mode === 'BAC'
+          ? '✗ Theo nước: Đôi phải cùng màu, Sảnh phải đồng chất'
+          : '✗ Tổ hợp bài không hợp lệ';
+      preview.className = 'combo-preview invalid';
+      btnPlay.disabled = true;
+      btnPlay.textContent = 'Đánh bài';
+      return;
+    }
+
+    if (mode === 'BAC' && g.myHand.length === selectedCards.length && selectedCards.some((c) => c.rank === 12)) {
+      preview.textContent = '✗ Luật Theo nước: Không được đánh lá 2 cuối cùng!';
       preview.className = 'combo-preview invalid';
       btnPlay.disabled = true;
       btnPlay.textContent = 'Đánh bài';
@@ -1139,6 +1195,7 @@
     const isJumpIn = !isMyTurn && g.tableCombo && g.tablePlayerId !== roomState.viewerId && E.isFourPairSeq(combo);
     const beat = E.canBeat(combo, g.tableCombo, {
       isPassedInRound: me?.passed || isJumpIn,
+      mode,
     });
 
     if (beat.valid && (isMyTurn || isJumpIn)) {

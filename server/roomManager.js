@@ -14,6 +14,31 @@ function generateRoomCode(existingRooms) {
 
 const ALLOWED_THROW_ITEMS = new Set(['bomb', 'egg', 'tomato', 'slipper', 'rose', 'beer']);
 
+const DEFAULT_SETTINGS = {
+  mode: 'NAM', // 'NAM' (Miền Nam) | 'BAC' (Theo nước / Miền Bắc)
+  endMode: 'RANKING', // 'RANKING' (Nhất-Nhì-Ba-Bét) | 'WINNER_TAKES_ALL' (Nhất ăn tất - Đếm lá)
+  turnSeconds: 25, // 15 | 25 | 40
+  enableInstantWin: true,
+  enableThoiCong: true,
+};
+
+function sanitizeSettings(input = {}, base = DEFAULT_SETTINGS) {
+  const mode = input.mode === 'BAC' ? 'BAC' : input.mode === 'NAM' ? 'NAM' : base.mode;
+  const endMode =
+    input.endMode === 'WINNER_TAKES_ALL'
+      ? 'WINNER_TAKES_ALL'
+      : input.endMode === 'RANKING'
+        ? 'RANKING'
+        : base.endMode;
+  const ts = Number(input.turnSeconds);
+  const turnSeconds = [15, 25, 40].includes(ts) ? ts : base.turnSeconds;
+  const enableInstantWin =
+    typeof input.enableInstantWin === 'boolean' ? input.enableInstantWin : base.enableInstantWin;
+  const enableThoiCong =
+    typeof input.enableThoiCong === 'boolean' ? input.enableThoiCong : base.enableThoiCong;
+  return { mode, endMode, turnSeconds, enableInstantWin, enableThoiCong };
+}
+
 class RoomManager {
   constructor(io) {
     this.io = io;
@@ -22,7 +47,7 @@ class RoomManager {
     this.lastThrowAt = new Map(); // playerId -> timestamp
   }
 
-  createRoom(socket, { name, playerId, bet = 1000 }) {
+  createRoom(socket, { name, playerId, bet = 1000, settings = {} }) {
     const cleanName = (name || 'Người chơi').trim().slice(0, 18) || 'Người chơi';
     const code = generateRoomCode(this.rooms);
     const pid = playerId || `p_${Math.random().toString(36).slice(2, 10)}`;
@@ -31,6 +56,7 @@ class RoomManager {
       code,
       hostId: pid,
       bet: Number(bet) || 1000,
+      settings: sanitizeSettings(settings, DEFAULT_SETTINGS),
       status: 'LOBBY', // LOBBY | PLAYING | ROUND_OVER
       roundNumber: 0,
       lastWinnerId: null,
@@ -187,16 +213,19 @@ class RoomManager {
     return { ok: true };
   }
 
-  updateSettings(socket, { bet }) {
+  updateSettings(socket, payload = {}) {
     const ctx = this._getHostContext(socket);
     if (!ctx.ok) return ctx;
     const { room } = ctx;
-    if (room.status !== 'LOBBY') return { ok: false, error: 'Chỉ đổi mức cược ở phòng chờ.' };
-    const parsedBet = Number(bet);
-    if (![100, 500, 1000, 2000, 5000, 10000].includes(parsedBet)) {
-      return { ok: false, error: 'Mức cược không hợp lệ.' };
+    if (room.status !== 'LOBBY') return { ok: false, error: 'Chỉ đổi cài đặt khi ở phòng chờ.' };
+    if (payload.bet !== undefined) {
+      const parsedBet = Number(payload.bet);
+      if (![100, 500, 1000, 2000, 5000, 10000].includes(parsedBet)) {
+        return { ok: false, error: 'Mức cược không hợp lệ.' };
+      }
+      room.bet = parsedBet;
     }
-    room.bet = parsedBet;
+    room.settings = sanitizeSettings(payload.settings || payload, room.settings);
     this._broadcastRoom(room);
     return { ok: true };
   }
@@ -301,21 +330,23 @@ class RoomManager {
     }
 
     const isFirstGame = room.roundNumber === 1;
+    const turnMs = room.settings.turnSeconds * 1000;
 
-    // 1. Check Tới Trắng across all players
-    let bestInstant = null;
-    for (const p of room.players) {
-      const iw = E.checkInstantWin(hands[p.id], isFirstGame);
-      if (iw) {
-        if (!bestInstant || iw.priority > bestInstant.iw.priority) {
-          bestInstant = { player: p, iw };
+    // 1. Check Tới Trắng across all players (if enabled in room settings)
+    if (room.settings.enableInstantWin) {
+      let bestInstant = null;
+      for (const p of room.players) {
+        const iw = E.checkInstantWin(hands[p.id], isFirstGame);
+        if (iw) {
+          if (!bestInstant || iw.priority > bestInstant.iw.priority) {
+            bestInstant = { player: p, iw };
+          }
         }
       }
-    }
-
-    if (bestInstant) {
-      this._finishByInstantWin(room, hands, bestInstant.player, bestInstant.iw);
-      return;
+      if (bestInstant) {
+        this._finishByInstantWin(room, hands, bestInstant.player, bestInstant.iw);
+        return;
+      }
     }
 
     // 2. Determine who goes first
@@ -352,10 +383,11 @@ class RoomManager {
       passedIds: [],
       finishOrder: [], // ordered playerIds who emptied their hand
       congIds: [], // playerIds knocked out by Cóng
+      thoiTwoIds: [], // in BAC mode: players trapped with only 2(s) left
       huongSaiNextId: null, // if tablePlayerId just finished, who gets lead if everyone passes
       pendingChop: null, // { victimId, chopperId, totalUnits, labels: [] }
       chopLedger: [], // settled chops during the round: { fromId, toId, amount, label }
-      turnDeadline: Date.now() + TURN_TIMEOUT_MS,
+      turnDeadline: Date.now() + turnMs,
       lastEvent: {
         type: 'ROUND_START',
         text: mustContainCardId
@@ -409,9 +441,21 @@ class RoomManager {
       selectedCards.push(found);
     }
 
-    const combo = E.detectCombo(selectedCards);
+    const mode = room.settings.mode;
+    const combo = E.detectCombo(selectedCards, { mode });
     if (!combo) {
-      return { ok: false, error: 'Tổ hợp bài không hợp lệ.' };
+      return {
+        ok: false,
+        error:
+          mode === 'BAC'
+            ? 'Theo nước: Đôi phải cùng màu, Sảnh phải đồng chất!'
+            : 'Tổ hợp bài không hợp lệ.',
+      };
+    }
+
+    // In Theo nước (BAC), playing 2 as your final card(s) emptying the hand is forbidden
+    if (mode === 'BAC' && hand.length === selectedCards.length && selectedCards.some((c) => c.rank === 12)) {
+      return { ok: false, error: 'Luật Theo nước: Không được đánh lá 2 cuối cùng!' };
     }
 
     const isPlayersTurn = g.turnPlayerId === playerId;
@@ -438,6 +482,7 @@ class RoomManager {
 
     const beatCheck = E.canBeat(combo, g.tableCombo, {
       isPassedInRound: isPassed || isJumpInFourPairs,
+      mode,
     });
     if (!beatCheck.valid) {
       return { ok: false, error: beatCheck.reason || 'Không thể chặt bài trên bàn.' };
@@ -510,8 +555,8 @@ class RoomManager {
         };
       }
 
-      // If this is the 1st finisher (NHẤT), check for Cóng (anyone with 0 cards played)
-      if (rankPos === 1) {
+      // If this is the 1st finisher (NHẤT), check for Cóng (if enabled)
+      if (rankPos === 1 && room.settings.enableThoiCong) {
         const congList = [];
         for (const p of room.players) {
           if (p.id !== playerId && g.cardsPlayedCount[p.id] === 0 && g.hands[p.id].length > 0) {
@@ -525,6 +570,14 @@ class RoomManager {
             text: `💀 ${this._playerName(room, playerId)} về NHẤT! ${congList.join(', ')} bị CÓNG (cháy bài)!`,
           };
         }
+      }
+
+      // WINNER_TAKES_ALL (Nhất ăn tất - Đếm lá): end immediately when 1st player finishes!
+      if (room.settings.endMode === 'WINNER_TAKES_ALL' && rankPos === 1) {
+        g.lastEvent = eventBanner;
+        this._settlePendingChop(room);
+        this._finishRoundWinnerTakesAll(room);
+        return { ok: true };
       }
 
       // Check if <= 1 active players remain -> end round!
@@ -555,7 +608,7 @@ class RoomManager {
     }
 
     g.turnPlayerId = nextTurnId;
-    g.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
+    g.turnDeadline = Date.now() + room.settings.turnSeconds * 1000;
     this._broadcastRoom(room);
     this._scheduleTurn(room);
     return { ok: true };
@@ -607,7 +660,7 @@ class RoomManager {
     }
 
     g.turnPlayerId = nextTurnId;
-    g.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
+    g.turnDeadline = Date.now() + room.settings.turnSeconds * 1000;
     this._broadcastRoom(room);
     this._scheduleTurn(room);
     return { ok: true };
@@ -631,13 +684,39 @@ class RoomManager {
       isHuongSai = true;
     }
 
+    // BAC mode deadlock prevention: if nextLeadId ONLY has 2(s) remaining, they are trapped with Thối 2!
+    if (
+      room.settings.mode === 'BAC' &&
+      nextLeadId &&
+      g.hands[nextLeadId] &&
+      g.hands[nextLeadId].length > 0 &&
+      g.hands[nextLeadId].every((c) => c.rank === 12)
+    ) {
+      g.thoiTwoIds.push(nextLeadId);
+      const remaining = this._getActivePlayerIds(room);
+      if (remaining.length <= 1) {
+        if (remaining.length === 1 && !g.finishOrder.includes(remaining[0])) {
+          // If nobody finished yet (e.g. 2-player game where opponent trapped with 2), remaining active wins!
+          if (g.finishOrder.length === 0) g.finishOrder.push(remaining[0]);
+        }
+        this._finishRound(room);
+        return;
+      }
+      const trappedName = this._playerName(room, nextLeadId);
+      nextLeadId = this._findNextActivePlayer(room, nextLeadId, false);
+      g.lastEvent = {
+        type: 'CONG',
+        text: `💀 ${trappedName} chỉ còn lá 2 (Thối 2)! ${this._playerName(room, nextLeadId)} mở vòng mới.`,
+      };
+    }
+
     g.tableCombo = null;
     g.tablePlayerId = null;
     g.tableHistory = [];
     g.passedIds = [];
     g.huongSaiNextId = null;
     g.turnPlayerId = nextLeadId;
-    g.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
+    g.turnDeadline = Date.now() + room.settings.turnSeconds * 1000;
 
     if (isHuongSai && nextLeadId) {
       g.lastEvent = {
@@ -819,17 +898,25 @@ class RoomManager {
       }
     }
 
-    // Apply Thối on the Bét player (if not already Cóng)
-    if (betPlayerId) {
-      const thoi = E.calculateThoi(g.hands[betPlayerId]);
-      if (thoi.totalUnits > 0) {
-        const thoiAmt = thoi.totalUnits * room.bet;
-        deltas[betPlayerId] -= thoiAmt;
-        deltas[winnerId] += thoiAmt;
-        for (const it of thoi.items) {
-          notes[betPlayerId].push(`${it.label} (-${it.units}x)`);
+    // Apply Thối on the Bét player & any trapped Thối-2 players (if enableThoiCong)
+    if (room.settings.enableThoiCong) {
+      const thoiTargets = [];
+      if (betPlayerId) thoiTargets.push(betPlayerId);
+      for (const tid of g.thoiTwoIds || []) {
+        if (!thoiTargets.includes(tid)) thoiTargets.push(tid);
+      }
+      for (const tid of thoiTargets) {
+        if (tid === winnerId) continue;
+        const thoi = E.calculateThoi(g.hands[tid]);
+        if (thoi.totalUnits > 0) {
+          const thoiAmt = thoi.totalUnits * room.bet;
+          deltas[tid] -= thoiAmt;
+          deltas[winnerId] += thoiAmt;
+          for (const it of thoi.items) {
+            notes[tid].push(`${it.label} (-${it.units}x)`);
+          }
+          notes[winnerId].push(`Ăn thối của ${this._playerName(room, tid)} (+${thoi.totalUnits}x)`);
         }
-        notes[winnerId].push(`Ăn thối của ${this._playerName(room, betPlayerId)} (+${thoi.totalUnits}x)`);
       }
     }
 
@@ -838,18 +925,105 @@ class RoomManager {
       p.chips += deltas[p.id];
     }
 
-    const displayOrder = [...nonCongOrder, ...g.congIds];
+    const displayOrder = [...nonCongOrder, ...(g.thoiTwoIds || []), ...g.congIds].filter(
+      (v, i, arr) => arr.indexOf(v) === i
+    );
     const results = displayOrder.map((pid) => {
       const p = room.players.find((x) => x.id === pid);
+      const label =
+        rankLabels[pid] || ((g.thoiTwoIds || []).includes(pid) ? 'Thối 2 (Bét)' : 'Bét');
       return {
         playerId: pid,
         name: p ? p.name : pid,
-        rankLabel: rankLabels[pid],
+        rankLabel: label,
         delta: deltas[pid] + chopDelta[pid],
         notes: notes[pid],
         remainingCards: g.hands[pid] || [],
       };
     });
+
+    room.status = 'ROUND_OVER';
+    g.turnPlayerId = null;
+    g.summary = {
+      isInstantWin: false,
+      winnerName: this._playerName(room, winnerId),
+      results,
+      chopLedger: g.chopLedger,
+    };
+
+    this._broadcastRoom(room);
+  }
+
+  _finishRoundWinnerTakesAll(room) {
+    this._clearTimers(room);
+    const g = room.game;
+    const winnerId = g.finishOrder[0];
+    room.lastWinnerId = winnerId;
+
+    const deltas = {};
+    const notes = {};
+    const chopDelta = {};
+    for (const p of room.players) {
+      deltas[p.id] = 0;
+      notes[p.id] = [];
+      chopDelta[p.id] = 0;
+    }
+
+    for (const ch of g.chopLedger) {
+      chopDelta[ch.fromId] -= ch.amount;
+      chopDelta[ch.toId] += ch.amount;
+      notes[ch.toId].push(`+${ch.amount.toLocaleString()} (${ch.label})`);
+      notes[ch.fromId].push(`-${ch.amount.toLocaleString()} (Bị ${ch.label})`);
+    }
+
+    notes[winnerId].unshift('Nhất ăn tất (Đếm lá)');
+    for (const p of room.players) {
+      if (p.id === winnerId) continue;
+      const rem = g.hands[p.id] || [];
+      const isCong = room.settings.enableThoiCong && g.congIds.includes(p.id);
+      const cardUnits = rem.length;
+      const congUnits = isCong ? 4 : 0;
+      const totalCardPenalty = (cardUnits + congUnits) * room.bet;
+      deltas[p.id] -= totalCardPenalty;
+      deltas[winnerId] += totalCardPenalty;
+      notes[p.id].unshift(
+        isCong ? `Cóng (${cardUnits} lá + phạt 4x)` : `Còn ${cardUnits} lá (-${cardUnits}x)`
+      );
+
+      if (room.settings.enableThoiCong) {
+        const thoi = E.calculateThoi(rem);
+        if (thoi.totalUnits > 0) {
+          const thoiAmt = thoi.totalUnits * room.bet;
+          deltas[p.id] -= thoiAmt;
+          deltas[winnerId] += thoiAmt;
+          for (const it of thoi.items) notes[p.id].push(`${it.label} (-${it.units}x)`);
+          notes[winnerId].push(`Ăn thối của ${p.name} (+${thoi.totalUnits}x)`);
+        }
+      }
+    }
+
+    for (const p of room.players) {
+      p.chips += deltas[p.id];
+    }
+
+    const ordered = [
+      room.players.find((p) => p.id === winnerId),
+      ...room.players.filter((p) => p.id !== winnerId).sort((a, b) => (g.hands[a.id]?.length || 0) - (g.hands[b.id]?.length || 0)),
+    ].filter(Boolean);
+
+    const results = ordered.map((p) => ({
+      playerId: p.id,
+      name: p.name,
+      rankLabel:
+        p.id === winnerId
+          ? 'NHẤT ĂN TẤT'
+          : g.congIds.includes(p.id)
+            ? 'Cóng'
+            : `Thua (${(g.hands[p.id] || []).length} lá)`,
+      delta: deltas[p.id] + chopDelta[p.id],
+      notes: notes[p.id],
+      remainingCards: g.hands[p.id] || [],
+    }));
 
     room.status = 'ROUND_OVER';
     g.turnPlayerId = null;
@@ -870,6 +1044,8 @@ class RoomManager {
     const g = room.game;
     const currentPlayer = room.players.find((p) => p.id === g.turnPlayerId);
     if (!currentPlayer) return;
+    const mode = room.settings.mode;
+    const turnMs = room.settings.turnSeconds * 1000;
 
     if (currentPlayer.isBot) {
       room.botTimer = setTimeout(() => {
@@ -879,11 +1055,15 @@ class RoomManager {
         const move = E.chooseBotMove(g.hands[currentPlayer.id], g.tableCombo, {
           isPassedInRound: g.passedIds.includes(currentPlayer.id),
           mustContainCardId: g.mustContainCardId,
+          mode,
         });
         if (move && move.length > 0) {
           this._executePlay(room, currentPlayer.id, move);
-        } else {
+        } else if (g.tableCombo) {
           this._executePass(room, currentPlayer.id);
+        } else {
+          // Bot trapped with only 2s in BAC mode
+          this._endTrick(room);
         }
       }, 950);
     } else {
@@ -891,25 +1071,30 @@ class RoomManager {
         if (room.status !== 'PLAYING' || !room.game || room.game.turnPlayerId !== currentPlayer.id) {
           return;
         }
-        // Auto-pass if responding, or auto-play lowest card if leading
         if (g.tableCombo) {
           this._executePass(room, currentPlayer.id);
         } else {
           const hand = g.hands[currentPlayer.id];
+          const nonTwo = hand.find((c) => c.rank < 12);
           const autoCard = g.mustContainCardId
-            ? hand.find((c) => c.id === g.mustContainCardId) || hand[0]
-            : hand[0];
+            ? hand.find((c) => c.id === g.mustContainCardId) || nonTwo || hand[0]
+            : nonTwo || hand[0];
           if (autoCard) {
-            this._executePlay(room, currentPlayer.id, [autoCard.id]);
+            const res = this._executePlay(room, currentPlayer.id, [autoCard.id]);
+            if (!res.ok) this._endTrick(room);
           }
         }
-      }, TURN_TIMEOUT_MS + 400);
+      }, turnMs + 400);
     }
   }
 
   _isActivePlayer(g, playerId) {
     if (!playerId) return false;
-    return !g.finishOrder.includes(playerId) && !g.congIds.includes(playerId);
+    return (
+      !g.finishOrder.includes(playerId) &&
+      !g.congIds.includes(playerId) &&
+      !(g.thoiTwoIds || []).includes(playerId)
+    );
   }
 
   _getActivePlayerIds(room) {
@@ -956,7 +1141,10 @@ class RoomManager {
       g.turnPlayerId !== viewerId &&
       this._isActivePlayer(g, viewerId)
     ) {
-      const jumpCombos = E.findPlayableCombos(myHand, g.tableCombo, { isPassedInRound: true });
+      const jumpCombos = E.findPlayableCombos(myHand, g.tableCombo, {
+        isPassedInRound: true,
+        mode: room.settings.mode,
+      });
       canJumpInFourPairs = jumpCombos.length > 0;
     }
 
@@ -964,6 +1152,7 @@ class RoomManager {
       code: room.code,
       hostId: room.hostId,
       bet: room.bet,
+      settings: room.settings,
       status: room.status,
       roundNumber: room.roundNumber,
       viewerId,
@@ -990,7 +1179,7 @@ class RoomManager {
             tableHistory: g.tableHistory,
             pendingChop: g.pendingChop,
             turnDeadline: g.turnDeadline,
-            turnTimeoutMs: TURN_TIMEOUT_MS,
+            turnTimeoutMs: room.settings.turnSeconds * 1000,
             canJumpInFourPairs,
             lastEvent: g.lastEvent,
             summary: g.summary,
