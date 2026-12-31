@@ -9,6 +9,8 @@
   let selectedIds = new Set();
   let sortMode = 'POWER'; // POWER | GROUP | SUIT | CUSTOM
   let customHandOrder = []; // cardIds in user's manual drag-and-drop order
+  let activeDrag = null; // window-level drag state (prevents orphaned ghosts)
+  let pendingHandRerender = false;
   let soundEnabled = true;
   let unreadChat = 0;
   let timerRaf = null;
@@ -1085,7 +1087,109 @@
     return E.sortCards(cards);
   }
 
+  function cleanupAllDragGhosts() {
+    document.querySelectorAll('.drag-ghost-card').forEach((n) => n.remove());
+    document.querySelectorAll('.dragging-source').forEach((n) => n.classList.remove('dragging-source'));
+  }
+
+  function finishActiveDrag(cancelOnly = false) {
+    if (!activeDrag) return;
+    const d = activeDrag;
+    activeDrag = null;
+    cleanupAllDragGhosts();
+
+    if (!cancelOnly) {
+      if (d.dragging) {
+        sfx.select();
+      } else {
+        if (selectedIds.has(d.cardId)) selectedIds.delete(d.cardId);
+        else selectedIds.add(d.cardId);
+        sfx.select();
+        d.el.classList.toggle('selected');
+        updateSelectionUI();
+      }
+    }
+
+    if (pendingHandRerender) {
+      pendingHandRerender = false;
+      renderHand();
+      updateSelectionUI();
+    }
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    if (!activeDrag || e.pointerId !== activeDrag.pointerId) return;
+    const d = activeDrag;
+    const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
+    const isRotated =
+      document.body.classList.contains('in-game-mode') &&
+      window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches;
+
+    if (!d.dragging && dist > 10) {
+      d.dragging = true;
+      cleanupAllDragGhosts();
+      d.el.classList.add('dragging-source');
+      sortMode = 'CUSTOM';
+      $('btnSort').textContent = SORT_LABELS.CUSTOM;
+
+      const ghost = d.el.cloneNode(true);
+      ghost.classList.remove('dragging-source', 'selected');
+      ghost.classList.add('drag-ghost-card');
+      if (isRotated) ghost.classList.add('rotated');
+      ghost.style.width = `${d.el.offsetWidth}px`;
+      ghost.style.height = `${d.el.offsetHeight}px`;
+      ghost.style.left = `${e.clientX}px`;
+      ghost.style.top = `${e.clientY}px`;
+      document.documentElement.appendChild(ghost);
+      d.ghost = ghost;
+    }
+
+    if (!d.dragging) return;
+
+    if (d.ghost) {
+      d.ghost.style.left = `${e.clientX}px`;
+      d.ghost.style.top = `${e.clientY}px`;
+    }
+
+    const container = $('myHand');
+    const pointerAxis = isRotated ? e.clientY : e.clientX;
+    const others = Array.from(container.children).filter((node) => node !== d.el);
+    let insertBeforeNode = null;
+    for (const other of others) {
+      const r = other.getBoundingClientRect();
+      const mid = isRotated ? r.top + r.height / 2 : r.left + r.width / 2;
+      if (pointerAxis < mid) {
+        insertBeforeNode = other;
+        break;
+      }
+    }
+
+    const alreadyInPlace = insertBeforeNode
+      ? d.el.nextSibling === insertBeforeNode
+      : d.el === container.lastElementChild;
+
+    if (!alreadyInPlace) {
+      container.insertBefore(d.el, insertBeforeNode);
+      customHandOrder = Array.from(container.children).map((node) => node.dataset.cardId);
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (activeDrag && e.pointerId === activeDrag.pointerId) finishActiveDrag(false);
+  });
+  window.addEventListener('pointercancel', (e) => {
+    if (activeDrag && e.pointerId === activeDrag.pointerId) finishActiveDrag(true);
+  });
+  window.addEventListener('blur', () => finishActiveDrag(true));
+
   function renderHand() {
+    // If user is mid-drag, defer re-render until they release the card!
+    if (activeDrag && activeDrag.dragging) {
+      pendingHandRerender = true;
+      return;
+    }
+    cleanupAllDragGhosts();
+
     const container = $('myHand');
     container.innerHTML = '';
     container.classList.toggle('dealing', isDealingVisual);
@@ -1099,104 +1203,19 @@
       el.style.setProperty('--deal-i', idx);
       if (selectedIds.has(card.id)) el.classList.add('selected');
 
-      // Unified Pointer Events: tap to select, freeform floating drag-and-drop to ANY slot!
-      let dragState = null;
-
       el.addEventListener('pointerdown', (e) => {
         if (e.button !== undefined && e.button !== 0) return;
-        dragState = {
+        if (activeDrag) finishActiveDrag(true);
+        activeDrag = {
+          cardId: card.id,
+          el,
           pointerId: e.pointerId,
           startX: e.clientX,
           startY: e.clientY,
           dragging: false,
           ghost: null,
         };
-        try {
-          el.setPointerCapture(e.pointerId);
-        } catch (_) {}
       });
-
-      el.addEventListener('pointermove', (e) => {
-        if (!dragState || e.pointerId !== dragState.pointerId) return;
-        const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
-        const isRotated =
-          document.body.classList.contains('in-game-mode') &&
-          window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches;
-
-        if (!dragState.dragging && dist > 10) {
-          dragState.dragging = true;
-          el.classList.add('dragging-source');
-          sortMode = 'CUSTOM';
-          $('btnSort').textContent = SORT_LABELS.CUSTOM;
-
-          // Create floating ghost card attached to viewport (documentElement so rotation is explicit & exact)
-          const ghost = el.cloneNode(true);
-          ghost.classList.remove('dragging-source', 'selected');
-          ghost.classList.add('drag-ghost-card');
-          if (isRotated) ghost.classList.add('rotated');
-          ghost.style.width = `${el.offsetWidth}px`;
-          ghost.style.height = `${el.offsetHeight}px`;
-          ghost.style.left = `${e.clientX}px`;
-          ghost.style.top = `${e.clientY}px`;
-          document.documentElement.appendChild(ghost);
-          dragState.ghost = ghost;
-        }
-        if (!dragState.dragging) return;
-
-        // Move floating ghost card smoothly with finger/cursor
-        if (dragState.ghost) {
-          dragState.ghost.style.left = `${e.clientX}px`;
-          dragState.ghost.style.top = `${e.clientY}px`;
-        }
-
-        // Compute direct drop slot across ALL other cards in one shot (start, any middle gap, or end)
-        const pointerAxis = isRotated ? e.clientY : e.clientX;
-        const others = Array.from(container.children).filter((node) => node !== el);
-        let insertBeforeNode = null;
-        for (const other of others) {
-          const r = other.getBoundingClientRect();
-          const mid = isRotated ? r.top + r.height / 2 : r.left + r.width / 2;
-          if (pointerAxis < mid) {
-            insertBeforeNode = other;
-            break;
-          }
-        }
-
-        const alreadyInPlace = insertBeforeNode
-          ? el.nextSibling === insertBeforeNode
-          : el === container.lastElementChild;
-
-        if (!alreadyInPlace) {
-          container.insertBefore(el, insertBeforeNode);
-          customHandOrder = Array.from(container.children).map((node) => node.dataset.cardId);
-        }
-      });
-
-      const finishPointer = (e) => {
-        if (!dragState || e.pointerId !== dragState.pointerId) return;
-        const wasDragging = dragState.dragging;
-        if (dragState.ghost) {
-          dragState.ghost.remove();
-        }
-        dragState = null;
-        el.classList.remove('dragging-source');
-        try {
-          el.releasePointerCapture(e.pointerId);
-        } catch (_) {}
-
-        if (wasDragging) {
-          sfx.select();
-        } else {
-          if (selectedIds.has(card.id)) selectedIds.delete(card.id);
-          else selectedIds.add(card.id);
-          sfx.select();
-          el.classList.toggle('selected');
-          updateSelectionUI();
-        }
-      };
-
-      el.addEventListener('pointerup', finishPointer);
-      el.addEventListener('pointercancel', finishPointer);
 
       container.appendChild(el);
     });
