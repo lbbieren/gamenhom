@@ -230,9 +230,6 @@
   } else if (urlGame === 'covua') {
     selectedGame = 'covua';
     currentPreRoomView = 'COVUA';
-  } else if (urlGame === 'masoi') {
-    selectedGame = 'masoi';
-    currentPreRoomView = 'MASOI';
   } else if (urlRoom) {
     inputRoomCode.value = urlRoom.replace(/\D/g, '').slice(0, 6);
     currentPreRoomView = 'ENTRY';
@@ -282,7 +279,6 @@
     cotuong: 'Cờ Tướng',
     wheel: 'Vòng Quay',
     covua: 'Cờ Vua',
-    masoi: 'Ma Sói',
   };
 
   function resetHubSelection() {
@@ -325,12 +321,6 @@
       currentPreRoomView = 'COVUA';
       render();
       if (window.CoVuaApp) window.CoVuaApp.openEntry();
-      return;
-    }
-    if (g === 'masoi') {
-      currentPreRoomView = 'MASOI';
-      render();
-      if (window.MaSoiApp) window.MaSoiApp.openEntry();
       return;
     }
     currentPreRoomView = 'ENTRY';
@@ -387,7 +377,7 @@
 
   function updateFullscreenButtons() {
     const isFs = Boolean(document.fullscreenElement);
-    ['btnFullscreen', 'btnCaroFullscreen', 'btnXdFullscreen', 'btnLtFullscreen', 'btnCtFullscreen', 'btnWhFullscreen', 'btnCvFullscreen', 'btnMsFullscreen'].forEach((id) => {
+    ['btnFullscreen', 'btnCaroFullscreen', 'btnXdFullscreen', 'btnLtFullscreen', 'btnCtFullscreen', 'btnWhFullscreen', 'btnCvFullscreen'].forEach((id) => {
       const btn = $(id);
       if (!btn) return;
       btn.textContent = isFs ? '↩ Thu nhỏ' : '⛶';
@@ -479,8 +469,6 @@
       if (whSound) whSound.textContent = soundEnabled ? '🔊' : '🔇';
       const cvSound = $('btnCvSound');
       if (cvSound) cvSound.textContent = soundEnabled ? '🔊' : '🔇';
-      const msSound = $('btnMsSound');
-      if (msSound) msSound.textContent = soundEnabled ? '🔊' : '🔇';
       return soundEnabled;
     },
     returnToHub: () => {

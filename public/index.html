@@ -91,12 +91,11 @@
           <span class="game-tile-tag live">Đang mở</span>
           <button type="button" class="btn btn-gold game-tile-play-btn">▶ Chơi</button>
         </div>
-        <div class="game-tile" role="button" tabindex="0" data-game="masoi">
+        <div class="game-tile soon" role="button" tabindex="0" data-game="masoi">
           <span class="game-tile-icon">🐺🌙</span>
           <span class="game-tile-name">Ma Sói</span>
           <span class="game-tile-desc">5–12 người • Đêm/Ngày • Quản trò tự động</span>
-          <span class="game-tile-tag live">Đang mở</span>
-          <button type="button" class="btn btn-gold game-tile-play-btn">▶ Chơi</button>
+          <span class="game-tile-tag">Sắp ra mắt</span>
         </div>
       </div>
     </div>
@@ -1149,118 +1148,6 @@
     </div>
   </div>
 
-  <!-- ==================== MA SÓI ONLINE ==================== -->
-  <header id="msTopBar" class="top-bar hidden">
-    <div class="top-left">
-      <span class="brand-mini">🐺 Game Nhóm • Ma Sói</span>
-      <button id="btnMsCopyCode" class="room-pill" title="Bấm để copy mã phòng">
-        Phòng: <strong id="msHeaderCode">-----</strong> 📋
-      </button>
-      <button id="btnMsCopyLink" class="btn-chip" title="Copy link mời bạn bè">🔗 Link mời</button>
-      <span id="msHeaderCount" class="mode-pill">1/12 người</span>
-    </div>
-    <div class="top-right">
-      <button id="btnMsFullscreen" class="btn-icon" title="Toàn màn hình">⛶</button>
-      <button id="btnMsSound" class="btn-icon" title="Bật/tắt âm thanh">🔊</button>
-      <button id="btnMsLeave" class="btn-icon btn-danger-outline" title="Rời phòng">Thoát</button>
-    </div>
-  </header>
-
-  <main id="viewMsEntry" class="view-home hidden">
-    <div class="home-card">
-      <div class="entry-top-row">
-        <button id="btnMsBackHub" class="btn-icon">← Đổi game</button>
-        <span class="hub-badge" style="margin-bottom:0">🐺 MA SÓI QUẢN TRÒ TỰ ĐỘNG</span>
-      </div>
-      <h1 style="margin-top:10px">Ma Sói</h1>
-      <p class="subtitle">5–12 người chơi (có Bot AI điền đủ bàn) • Quản trò tự động chia bài & dẫn Đêm/Ngày</p>
-
-      <div class="form-group">
-        <label for="msInputName">Tên hiển thị của bạn</label>
-        <input id="msInputName" type="text" maxlength="18" placeholder="VD: Minh, Hùng, Thảo..." autocomplete="off" />
-      </div>
-
-      <div class="home-grid">
-        <section class="home-box">
-          <h3>Tạo phòng Ma Sói</h3>
-          <div class="bet-select-row">
-            <label for="msCreateNightSec">Thời gian Đêm:</label>
-            <select id="msCreateNightSec">
-              <option value="20">20 giây</option>
-              <option value="25" selected>25 giây (Mặc định)</option>
-              <option value="35">35 giây</option>
-            </select>
-          </div>
-          <div class="bet-select-row">
-            <label for="msCreateDiscussSec">Thảo luận Ngày:</label>
-            <select id="msCreateDiscussSec">
-              <option value="30">30 giây</option>
-              <option value="45" selected>45 giây (Mặc định)</option>
-              <option value="60">60 giây</option>
-              <option value="90">90 giây</option>
-            </select>
-          </div>
-          <button id="btnMsCreate" class="btn btn-gold btn-full">Tạo phòng & Lấy mã</button>
-        </section>
-
-        <section class="home-box">
-          <h3>Vào phòng bạn bè</h3>
-          <input id="msInputRoomCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="MÃ PHÒNG 5 SỐ (VD: 58291)" autocomplete="off" />
-          <button id="btnMsJoin" class="btn btn-emerald btn-full">Vào phòng ngay</button>
-        </section>
-      </div>
-      <div id="msEntryError" class="error-banner hidden"></div>
-    </div>
-  </main>
-
-  <main id="viewMsLobby" class="view-lobby hidden">
-    <div class="lobby-container">
-      <div class="lobby-header">
-        <div>
-          <h2>🐺 Phòng chờ Ma Sói</h2>
-          <p class="muted">Từ 5–12 người • Tự động cân bằng Ma Sói, Tiên Tri, Bảo Vệ, Phù Thủy, Thợ Săn & Dân Làng</p>
-        </div>
-        <div class="lobby-code-box">
-          <span>MÃ PHÒNG</span>
-          <strong id="msLobbyCode">-----</strong>
-        </div>
-      </div>
-
-      <div id="msLobbySummary" class="lobby-settings-summary"></div>
-      <div id="msLobbySeats" class="seats-grid"></div>
-
-      <div id="msHostControls" class="host-controls hidden">
-        <div class="host-action-row">
-          <button id="btnMsAddBot" class="btn btn-secondary">🤖 + Thêm Bot AI</button>
-          <button id="btnMsStart" class="btn btn-gold btn-lg">▶ Bắt đầu phát bài</button>
-        </div>
-      </div>
-      <div id="msGuestWait" class="guest-wait hidden">Đang chờ chủ phòng bắt đầu ván Ma Sói...</div>
-    </div>
-  </main>
-
-  <main id="viewMsGame" class="ms-game-view hidden">
-    <div class="ms-phase-bar">
-      <span id="msPhaseTitle" class="ms-phase-title">🌙 Đêm 1</span>
-      <span id="msPhaseTimer" class="ms-phase-timer">⏱ 25s</span>
-    </div>
-
-    <div id="msRoleCard" class="ms-role-card" title="Chạm để ẩn/hiện vai trò bí mật"></div>
-    <div id="msPrivateBox" class="ms-private-box hidden"></div>
-
-    <div id="msPlayersGrid" class="ms-players-grid"></div>
-
-    <div id="msLogsBox" class="ms-logs-box"></div>
-
-    <div class="ms-action-bar">
-      <button id="btnMsWitchHeal" class="btn btn-emerald hidden">🧪 Dùng Bình Cứu đêm nay</button>
-      <button id="btnMsSkipVote" class="btn btn-gold hidden">⚖️ Bỏ phiếu ngay</button>
-      <button id="btnMsVoteSkip" class="btn btn-secondary hidden">⏭️ Bỏ qua (Không treo cổ)</button>
-      <button id="btnMsPlayAgain" class="btn btn-gold hidden">🔄 Chơi ván mới</button>
-      <button id="btnMsBackLobby" class="btn btn-secondary hidden">Phòng chờ</button>
-    </div>
-  </main>
-
   <script src="/socket.io/socket.io.js"></script>
   <script src="/engine/tienLenEngine.js"></script>
   <script src="/engine/caroEngine.js"></script>
@@ -1268,14 +1155,12 @@
   <script src="/engine/lotoEngine.js"></script>
   <script src="/engine/coTuongEngine.js"></script>
   <script src="/engine/coVuaEngine.js"></script>
-  <script src="/engine/maSoiEngine.js"></script>
   <script src="/app.js"></script>
   <script src="/caro.js"></script>
   <script src="/xidach.js"></script>
   <script src="/loto.js"></script>
   <script src="/cotuong.js"></script>
   <script src="/covua.js"></script>
-  <script src="/masoi.js"></script>
   <script src="/wheel.js"></script>
 </body>
 </html>
