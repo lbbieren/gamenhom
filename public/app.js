@@ -224,6 +224,9 @@
   } else if (urlGame === 'cotuong') {
     selectedGame = 'cotuong';
     currentPreRoomView = 'COTUONG';
+  } else if (urlGame === 'wheel') {
+    selectedGame = 'wheel';
+    currentPreRoomView = 'WHEEL';
   } else if (urlRoom) {
     inputRoomCode.value = urlRoom.replace(/\D/g, '').slice(0, 6);
     currentPreRoomView = 'ENTRY';
@@ -271,6 +274,7 @@
     xidach: 'Xì Dách',
     loto: 'Lô Tô',
     cotuong: 'Cờ Tướng',
+    wheel: 'Vòng Quay',
   };
 
   function resetHubSelection() {
@@ -301,6 +305,12 @@
       currentPreRoomView = 'COTUONG';
       render();
       if (window.CoTuongApp) window.CoTuongApp.openEntry();
+      return;
+    }
+    if (g === 'wheel') {
+      currentPreRoomView = 'WHEEL';
+      render();
+      if (window.WheelApp) window.WheelApp.open();
       return;
     }
     currentPreRoomView = 'ENTRY';
@@ -357,7 +367,7 @@
 
   function updateFullscreenButtons() {
     const isFs = Boolean(document.fullscreenElement);
-    ['btnFullscreen', 'btnCaroFullscreen', 'btnXdFullscreen', 'btnLtFullscreen', 'btnCtFullscreen'].forEach((id) => {
+    ['btnFullscreen', 'btnCaroFullscreen', 'btnXdFullscreen', 'btnLtFullscreen', 'btnCtFullscreen', 'btnWhFullscreen'].forEach((id) => {
       const btn = $(id);
       if (!btn) return;
       btn.textContent = isFs ? '↩ Thu nhỏ' : '⛶';
@@ -445,6 +455,8 @@
       if (ltSound) ltSound.textContent = soundEnabled ? '🔊' : '🔇';
       const ctSound = $('btnCtSound');
       if (ctSound) ctSound.textContent = soundEnabled ? '🔊' : '🔇';
+      const whSound = $('btnWhSound');
+      if (whSound) whSound.textContent = soundEnabled ? '🔊' : '🔇';
       return soundEnabled;
     },
     returnToHub: () => {

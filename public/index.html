@@ -77,6 +77,13 @@
           <span class="game-tile-tag live">Đang mở</span>
           <button type="button" class="btn btn-gold game-tile-play-btn">▶ Chơi</button>
         </div>
+        <div class="game-tile" role="button" tabindex="0" data-game="wheel">
+          <span class="game-tile-icon">🎡✨</span>
+          <span class="game-tile-name">Vòng Quay</span>
+          <span class="game-tile-desc">Quay tên ngẫu nhiên • Xóa người trúng • Chọn kèo</span>
+          <span class="game-tile-tag live">Đang mở</span>
+          <button type="button" class="btn btn-gold game-tile-play-btn">▶ Chơi</button>
+        </div>
         <div class="game-tile soon" role="button" tabindex="0" data-game="covua">
           <span class="game-tile-icon">♟️👑</span>
           <span class="game-tile-name">Cờ Vua</span>
@@ -931,6 +938,81 @@
     </div>
   </main>
 
+  <!-- ==================== VÒNG QUAY MAY MẮN (WHEEL OF NAMES) ==================== -->
+  <header id="whTopBar" class="top-bar hidden">
+    <div class="top-left">
+      <button id="btnWhBackHub" class="btn-icon">← Đổi game</button>
+      <span class="brand-mini">🎡 Game Nhóm • Vòng Quay May Mắn</span>
+    </div>
+    <div class="top-right">
+      <button id="btnWhFullscreen" class="btn-icon" title="Toàn màn hình">⛶</button>
+      <button id="btnWhSound" class="btn-icon" title="Bật/tắt âm thanh">🔊</button>
+    </div>
+  </header>
+
+  <main id="viewWhGame" class="wh-game-view hidden">
+    <section class="wh-stage">
+      <div class="wh-canvas-wrap">
+        <canvas id="whCanvas" class="wh-canvas" width="600" height="600"></canvas>
+        <div id="whPointer" class="wh-pointer" aria-hidden="true"></div>
+        <button id="btnWhCenterSpin" type="button" class="wh-center-btn" title="Bấm để quay!">QUAY</button>
+      </div>
+      <div class="wh-stage-actions">
+        <button id="btnWhSpin" type="button" class="btn btn-gold btn-lg">🎡 QUAY NGAY!</button>
+        <span id="whEntryCountBadge" class="wh-count-pill">8 mục</span>
+      </div>
+    </section>
+
+    <section class="wh-panel">
+      <div class="wh-tabs">
+        <button id="tabWhEntries" type="button" class="wh-tab active">Danh sách (<span id="whTabEntriesCount">8</span>)</button>
+        <button id="tabWhResults" type="button" class="wh-tab">Kết quả (<span id="whTabResultsCount">0</span>)</button>
+      </div>
+
+      <div id="whPaneEntries" class="wh-pane">
+        <div class="wh-toolbar">
+          <button id="btnWhShuffle" type="button" class="btn-chip">🔀 Trộn</button>
+          <button id="btnWhSort" type="button" class="btn-chip">🔤 Sắp xếp</button>
+          <button id="btnWhClear" type="button" class="btn-chip btn-danger-outline">🗑️ Xóa hết</button>
+          <button id="btnWhRestore" type="button" class="btn-chip hidden">♻️ Khôi phục</button>
+        </div>
+        <textarea id="whTextarea" class="wh-textarea" rows="8" placeholder="Nhập mỗi tên / lựa chọn trên 1 dòng..."></textarea>
+        <div class="wh-presets">
+          <span class="wh-preset-label">Mẫu nhanh:</span>
+          <button type="button" class="btn-chip wh-preset-btn" data-preset="names">👥 Tên nhóm</button>
+          <button type="button" class="btn-chip wh-preset-btn" data-preset="food">🍜 Ăn gì?</button>
+          <button type="button" class="btn-chip wh-preset-btn" data-preset="party">🍻 Kèo vui</button>
+        </div>
+      </div>
+
+      <div id="whPaneResults" class="wh-pane hidden">
+        <div class="wh-toolbar">
+          <button id="btnWhSortResults" type="button" class="btn-chip">🔤 Sắp xếp</button>
+          <button id="btnWhClearResults" type="button" class="btn-chip btn-danger-outline">🗑️ Xóa lịch sử</button>
+        </div>
+        <div id="whResultsList" class="wh-results-list">
+          <div class="muted" style="text-align:center;padding:24px 8px">Chưa có kết quả nào — hãy bấm Quay!</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- WINNER MODAL (Wheel of Names style) -->
+  <div id="modalWhWinner" class="modal-backdrop hidden">
+    <canvas id="whConfettiCanvas" class="wh-confetti-canvas"></canvas>
+    <div class="modal-card wh-winner-modal">
+      <div class="wh-winner-head">
+        <span>🎉 Chúng ta có người chiến thắng!</span>
+        <button id="btnWhWinnerCloseX" class="btn-icon">✕</button>
+      </div>
+      <div id="whWinnerName" class="wh-winner-name">---</div>
+      <div class="modal-actions" style="justify-content:center;gap:10px;margin-top:6px">
+        <button id="btnWhWinnerClose" class="btn btn-secondary">Đóng</button>
+        <button id="btnWhWinnerRemove" class="btn btn-gold">🗑️ Xóa khỏi vòng quay</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/engine/tienLenEngine.js"></script>
   <script src="/engine/caroEngine.js"></script>
@@ -942,5 +1024,6 @@
   <script src="/xidach.js"></script>
   <script src="/loto.js"></script>
   <script src="/cotuong.js"></script>
+  <script src="/wheel.js"></script>
 </body>
 </html>
