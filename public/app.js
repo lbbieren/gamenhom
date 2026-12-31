@@ -261,8 +261,7 @@
     );
   }
 
-  // Game Nhóm Hub tiles
-  const btnEnterSelectedGame = $('btnEnterSelectedGame');
+  // Game Nhóm Hub tiles (tap a tile to reveal its inline "▶ Chơi" button; tapping another reverts the previous tile to its logo)
   const GAME_LABELS = {
     tienlen: 'Tiến Lên',
     caro: 'Cờ Caro',
@@ -270,34 +269,25 @@
     loto: 'Lô Tô',
   };
 
-  document.querySelectorAll('.game-tile').forEach((tile) => {
-    tile.addEventListener('click', () => {
-      const g = tile.dataset.game;
-      if (!GAME_LABELS[g]) {
-        showToast('Game này đang được phát triển và sẽ sớm mở trong Game Nhóm!');
-        return;
-      }
-      selectedGame = g;
-      document.querySelectorAll('.game-tile').forEach((t) => t.classList.remove('active'));
-      tile.classList.add('active');
-      btnEnterSelectedGame.textContent = `▶ Chơi ${GAME_LABELS[g]}`;
-    });
-  });
+  function resetHubSelection() {
+    document.querySelectorAll('.game-tile').forEach((t) => t.classList.remove('active'));
+  }
 
-  btnEnterSelectedGame.addEventListener('click', () => {
-    if (selectedGame === 'caro') {
+  function enterSelectedGame(g) {
+    selectedGame = g;
+    if (g === 'caro') {
       currentPreRoomView = 'CARO';
       render();
       if (window.CaroApp) window.CaroApp.openEntry();
       return;
     }
-    if (selectedGame === 'xidach') {
+    if (g === 'xidach') {
       currentPreRoomView = 'XIDACH';
       render();
       if (window.XiDachApp) window.XiDachApp.openEntry();
       return;
     }
-    if (selectedGame === 'loto') {
+    if (g === 'loto') {
       currentPreRoomView = 'LOTO';
       render();
       if (window.LotoApp) window.LotoApp.openEntry();
@@ -306,6 +296,44 @@
     currentPreRoomView = 'ENTRY';
     render();
     inputName.focus();
+  }
+
+  document.querySelectorAll('.game-tile').forEach((tile) => {
+    const playBtn = tile.querySelector('.game-tile-play-btn');
+    if (playBtn) {
+      playBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const g = tile.dataset.game;
+        if (GAME_LABELS[g]) enterSelectedGame(g);
+      });
+    }
+
+    const handleTileActivate = () => {
+      const g = tile.dataset.game;
+      if (!GAME_LABELS[g]) {
+        resetHubSelection();
+        showToast('Game này đang được phát triển và sẽ sớm mở trong Game Nhóm!');
+        return;
+      }
+      if (tile.classList.contains('active')) {
+        return;
+      }
+      selectedGame = g;
+      resetHubSelection();
+      tile.classList.add('active');
+    };
+
+    tile.addEventListener('click', handleTileActivate);
+    tile.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (tile.classList.contains('active') && GAME_LABELS[tile.dataset.game]) {
+          enterSelectedGame(tile.dataset.game);
+        } else {
+          handleTileActivate();
+        }
+      }
+    });
   });
 
   // Shared Fullscreen Manager (all 3 games: Tiến Lên, Cờ Caro, Xì Dách)
@@ -408,6 +436,7 @@
     },
     returnToHub: () => {
       hideMobileFullscreenPrompt();
+      resetHubSelection();
       currentPreRoomView = 'HUB';
       history.replaceState(null, '', '/');
       render();
@@ -415,6 +444,7 @@
   };
 
   $('btnBackToHub').addEventListener('click', () => {
+    resetHubSelection();
     currentPreRoomView = 'HUB';
     homeError.classList.add('hidden');
     history.replaceState(null, '', '/');

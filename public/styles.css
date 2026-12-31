@@ -210,7 +210,7 @@ body.in-game-mode {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  margin-bottom: 20px;
+  margin-bottom: 4px;
 }
 .game-tile {
   background: rgba(255, 255, 255, 0.04);
@@ -221,21 +221,49 @@ body.in-game-mode {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
 }
 .game-tile:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.07); }
 .game-tile.active {
   border-color: var(--gold-bright);
   background: rgba(230, 184, 92, 0.14);
-  box-shadow: 0 0 18px rgba(230, 184, 92, 0.22);
+  box-shadow: 0 0 18px rgba(230, 184, 92, 0.24);
 }
 .game-tile.soon { opacity: 0.65; }
 .game-tile-icon { font-size: 1.65rem; margin-bottom: 2px; }
 .game-tile-name { font-weight: 800; font-size: 0.94rem; }
 .game-tile-desc { font-size: 0.75rem; color: var(--muted); line-height: 1.3; margin-bottom: 4px; }
-.hub-large .game-tile { padding: 18px 12px; gap: 6px; }
+.hub-large .game-tile { padding: 16px 10px; gap: 6px; min-height: 146px; }
+.game-tile-play-btn {
+  display: none;
+  width: 100%;
+  max-width: 136px;
+  padding: 9px 14px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  border-radius: 11px;
+  margin-top: 2px;
+  box-shadow: 0 6px 16px rgba(230, 184, 92, 0.35);
+  animation: tilePlayPop 0.16s ease-out;
+}
+.game-tile.active .game-tile-icon,
+.game-tile.active .game-tile-tag {
+  display: none;
+}
+.game-tile.active .game-tile-play-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@keyframes tilePlayPop {
+  from { opacity: 0; transform: scale(0.86); }
+  to { opacity: 1; transform: scale(1); }
+}
 .entry-top-row {
   display: flex;
   align-items: center;
@@ -1635,7 +1663,7 @@ body.in-xidach-mode {
   .home-card { padding: 18px 14px; border-radius: 16px; }
   .home-card h1 { font-size: 1.55rem; }
   .subtitle { font-size: 0.85rem; margin-bottom: 16px; }
-  .hub-large .game-tile { padding: 12px 10px; }
+  .hub-large .game-tile { padding: 12px 10px; min-height: 124px; }
   .home-grid, .seats-grid { grid-template-columns: 1fr; gap: 10px; }
   .game-hub-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
 
