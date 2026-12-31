@@ -277,7 +277,12 @@ class CoTuongRoomManager {
     if (room.game.turnPlayerId !== mapping.playerId) {
       return { ok: false, error: 'Chưa đến lượt của bạn.' };
     }
-    return this._executeMove(room, mapping.playerId, Number(fr), Number(fc), Number(tr), Number(tc));
+    const res = this._executeMove(room, mapping.playerId, Number(fr), Number(fc), Number(tr), Number(tc));
+    if (!res.ok) {
+      // Always resync the caller's board state if a move was rejected so client never stays stale
+      socket.emit('ct_state', this._buildStateFor(room, mapping.playerId));
+    }
+    return res;
   }
 
   _executeMove(room, playerId, fr, fc, tr, tc) {

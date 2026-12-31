@@ -20,6 +20,7 @@
   let ctTimerRaf = null;
   let selectedCell = null; // { r, c } in board coordinates
   let legalTargets = []; // [{ tr, tc, captured }]
+  let moveInFlight = false;
   let lastMoveCount = -1;
   let wasMyTurn = false;
   let gridCells = []; // 90 DOM cells
@@ -196,6 +197,13 @@
     });
   });
 
+  socket.on('connect', () => {
+    if (ctState && ctState.code && ctPlayerId) {
+      const name = localStorage.getItem('tl_player_name') || ctInputName.value.trim() || 'Người chơi';
+      socket.emit('ct_join_room', { roomCode: ctState.code, name, playerId: ctPlayerId });
+    }
+  });
+
   socket.on('ct_kicked', ({ message }) => {
     ctState = null;
     Hub.showToast(message || 'Bạn đã bị mời khỏi phòng.');
@@ -208,6 +216,7 @@
     ctState = state;
     selectedCell = null;
     legalTargets = [];
+    moveInFlight = false;
 
     if (state.status === 'PLAYING' && state.game) {
       if (state.game.moveCount > lastMoveCount && lastMoveCount >= 0) {
@@ -260,6 +269,8 @@
 
   ctBoardGrid.addEventListener('pointerdown', (e) => {
     if (e.button && e.button !== 0) return;
+    e.preventDefault();
+    if (moveInFlight) return;
     if (!ctState || ctState.status !== 'PLAYING' || !ctState.game || ctState.isSpectator) return;
     if (ctState.game.turnPlayerId !== ctState.viewerId) return;
 
@@ -282,11 +293,23 @@
       const targetMove = legalTargets.find((m) => m.tr === r && m.tc === c);
       if (targetMove) {
         const { r: fr, c: fc } = selectedCell;
+        const srcPiece = board[fr] && board[fr][fc];
+        if (!srcPiece || srcPiece[0] !== mySide) {
+          selectedCell = null;
+          legalTargets = [];
+          renderCtBoard();
+          return;
+        }
         selectedCell = null;
         legalTargets = [];
+        moveInFlight = true;
         renderCtBoard();
         socket.emit('ct_move', { fr, fc, tr: r, tc: c }, (res) => {
-          if (res && !res.ok) Hub.showToast(res.error);
+          moveInFlight = false;
+          if (res && !res.ok) {
+            Hub.showToast(res.error);
+            renderCtBoard();
+          }
         });
         return;
       }

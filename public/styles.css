@@ -2282,10 +2282,14 @@ body.in-cotuong-mode {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   padding: 6px 8px max(10px, env(safe-area-inset-bottom));
-  gap: 6px;
+  gap: 8px;
   overflow: hidden;
+}
+body.in-cotuong-mode .toast {
+  top: auto;
+  bottom: 58px;
 }
 .ct-hud {
   width: 100%;

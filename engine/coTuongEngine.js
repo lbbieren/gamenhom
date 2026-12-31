@@ -301,9 +301,13 @@
       const savedDst = board[m.tr][m.tc];
       board[m.tr][m.tc] = piece;
       board[m.fr][m.fc] = null;
-      const safe = !isInCheck(board, side);
-      board[m.fr][m.fc] = piece;
-      board[m.tr][m.tc] = savedDst;
+      let safe = false;
+      try {
+        safe = !isInCheck(board, side);
+      } finally {
+        board[m.fr][m.fc] = piece;
+        board[m.tr][m.tc] = savedDst;
+      }
       if (safe) legal.push(m);
     }
     return legal;
