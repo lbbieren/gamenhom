@@ -1,16 +1,8 @@
-const crypto = require('node:crypto');
 const E = require('../engine/tienLenEngine');
+const { generateRoomCode, sanitizeName } = require('./utils');
 
 const TURN_TIMEOUT_MS = 25000;
 const BOT_NAMES = ['Bot Hùng', 'Bot Lan', 'Bot Minh', 'Bot Thảo'];
-
-function generateRoomCode(existingRooms) {
-  for (let attempt = 0; attempt < 100; attempt++) {
-    const code = String(crypto.randomInt(10000, 100000)); // 5-digit numeric code (10000..99999)
-    if (!existingRooms.has(code)) return code;
-  }
-  return String(Date.now()).slice(-5);
-}
 
 const ALLOWED_THROW_ITEMS = new Set(['bomb', 'egg', 'tomato', 'slipper', 'rose', 'beer']);
 
@@ -51,7 +43,7 @@ class RoomManager {
   }
 
   createRoom(socket, { name, playerId, bet = 1000, settings = {} }) {
-    const cleanName = (name || 'Người chơi').trim().slice(0, 18) || 'Người chơi';
+    const cleanName = sanitizeName(name);
     const code = generateRoomCode(this.rooms);
     const pid = playerId || `p_${Math.random().toString(36).slice(2, 10)}`;
 
@@ -67,7 +59,6 @@ class RoomManager {
         this._makePlayer({ id: pid, socketId: socket.id, name: cleanName, isBot: false }),
       ],
       game: null,
-      chat: [],
       turnTimer: null,
       botTimer: null,
       emptyCleanupTimer: null,
@@ -1194,7 +1185,6 @@ class RoomManager {
             summary: g.summary,
           }
         : null,
-      chat: room.chat,
     };
   }
 
@@ -1225,16 +1215,8 @@ class RoomManager {
     return { ok: true, room, playerId: mapping.playerId };
   }
 
-  _addSystemChat(room, text) {
-    const msg = {
-      id: Date.now() + Math.random(),
-      system: true,
-      text,
-      time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-    };
-    room.chat.push(msg);
-    if (room.chat.length > 40) room.chat.shift();
-    this.io.to(room.code).emit('chat_message', msg);
+  _addSystemChat() {
+    // Chat UI removed; keep no-op for minimal diff
   }
 
   _playerName(room, playerId) {

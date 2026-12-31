@@ -1,7 +1,7 @@
 {
-  "name": "tien-len-online",
+  "name": "gamenhom",
   "version": "1.0.0",
-  "description": "Tiến Lên Miền Nam Online Multiplayer Web Game (2-4 players + AI Bots)",
+  "description": "Game Nhóm Online — Tiến Lên, Cờ Caro, Xì Dách (Mobile-First Multiplayer)",
   "main": "server/index.js",
   "engines": {
     "node": ">=18.0.0"

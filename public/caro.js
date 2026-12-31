@@ -7,6 +7,8 @@
   let caroPlayerId = localStorage.getItem('caro_player_id') || '';
   let caroState = null;
   let caroTimerRaf = null;
+  let renderedBoardSize = 0;
+  let renderedBoardCells = [];
   let lastMoveCount = -1;
   let wasCaroMyTurn = false;
 
@@ -282,6 +284,41 @@
     $('btnCaroStart').disabled = caroState.players.length < 2;
   }
 
+  // Single delegated click listener on #caroBoard (zero per-cell listeners, buttery fast on mobile!)
+  $('caroBoard').addEventListener('click', (e) => {
+    if (!caroState || caroState.status !== 'PLAYING' || caroState.isSpectator) return;
+    if (caroState.game?.turnPlayerId !== caroState.viewerId) return;
+    const cell = e.target.closest('.caro-cell');
+    if (!cell || cell.classList.contains('filled')) return;
+    const row = Number(cell.dataset.r);
+    const col = Number(cell.dataset.c);
+    socket.emit('caro_move', { row, col }, (res) => {
+      if (res && !res.ok) Hub.showToast(res.error);
+    });
+  });
+
+  function ensureCaroGrid(size) {
+    const boardEl = $('caroBoard');
+    if (renderedBoardSize === size && renderedBoardCells.length === size * size) return;
+    renderedBoardSize = size;
+    renderedBoardCells = [];
+    boardEl.style.setProperty('--caro-size', size);
+    const frag = document.createDocumentFragment();
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const cell = document.createElement('div');
+        cell.className = 'caro-cell';
+        cell.dataset.r = String(r);
+        cell.dataset.c = String(c);
+        cell.dataset.val = '0';
+        frag.appendChild(cell);
+        renderedBoardCells.push(cell);
+      }
+    }
+    boardEl.innerHTML = '';
+    boardEl.appendChild(frag);
+  }
+
   function renderCaroBoard() {
     const g = caroState.game;
     const isHost = caroState.hostId === caroState.viewerId;
@@ -314,42 +351,29 @@
       specBadge.classList.add('hidden');
     }
 
-    // Build / render grid cells
-    const boardEl = $('caroBoard');
-    boardEl.style.setProperty('--caro-size', g.size);
+    // Diff-update ONLY changed cells (no full grid rebuild, no flicker!)
+    ensureCaroGrid(g.size);
     const winSet = new Set((g.winLine || []).map(([r, c]) => `${r},${c}`));
-    const canClick =
-      caroState.status === 'PLAYING' &&
-      !caroState.isSpectator &&
-      g.turnPlayerId === caroState.viewerId;
+    for (let i = 0; i < g.board.length; i++) {
+      const val = g.board[i];
+      const cell = renderedBoardCells[i];
+      const r = Math.floor(i / g.size);
+      const c = i % g.size;
 
-    boardEl.innerHTML = '';
-    for (let r = 0; r < g.size; r++) {
-      for (let c = 0; c < g.size; c++) {
-        const val = g.board[r * g.size + c];
-        const cell = document.createElement('div');
-        cell.className = 'caro-cell';
-        if (val !== 0) {
+      if (Number(cell.dataset.val) !== val) {
+        cell.dataset.val = String(val);
+        if (val === 0) {
+          cell.classList.remove('filled');
+          cell.innerHTML = '';
+        } else {
           cell.classList.add('filled');
-          const stone = document.createElement('span');
-          stone.className = `caro-stone ${val === 1 ? 'x' : 'o'}`;
-          stone.textContent = val === 1 ? '✕' : '◯';
-          cell.appendChild(stone);
-        } else if (canClick) {
-          cell.addEventListener('click', () => {
-            socket.emit('caro_move', { row: r, col: c }, (res) => {
-              if (res && !res.ok) Hub.showToast(res.error);
-            });
-          });
+          cell.innerHTML = `<span class="caro-stone ${val === 1 ? 'x' : 'o'}">${val === 1 ? '✕' : '◯'}</span>`;
         }
-        if (g.lastMove && g.lastMove.row === r && g.lastMove.col === c) {
-          cell.classList.add('last-move');
-        }
-        if (winSet.has(`${r},${c}`)) {
-          cell.classList.add('win-cell');
-        }
-        boardEl.appendChild(cell);
       }
+
+      const isLast = Boolean(g.lastMove && g.lastMove.row === r && g.lastMove.col === c);
+      cell.classList.toggle('last-move', isLast);
+      cell.classList.toggle('win-cell', winSet.has(`${r},${c}`));
     }
 
     // Bottom bar buttons
@@ -382,6 +406,7 @@
   }
 
   function startCaroTimerLoop() {
+    let prevSec = -1;
     function tick() {
       if (!caroState || caroState.status !== 'PLAYING' || !caroState.game?.turnDeadline) return;
       const remaining = Math.max(0, caroState.game.turnDeadline - Date.now());
@@ -390,10 +415,13 @@
       document.querySelectorAll('[data-caro-timer-bar="1"]').forEach((bar) => {
         bar.style.width = `${pct}%`;
       });
-      document.querySelectorAll('[data-caro-timer-text="1"]').forEach((txt) => {
-        txt.textContent = `⏱ ${secs}s`;
-        txt.classList.toggle('urgent', secs <= 5);
-      });
+      if (secs !== prevSec) {
+        prevSec = secs;
+        document.querySelectorAll('[data-caro-timer-text="1"]').forEach((txt) => {
+          txt.textContent = `⏱ ${secs}s`;
+          txt.classList.toggle('urgent', secs <= 5);
+        });
+      }
       caroTimerRaf = requestAnimationFrame(tick);
     }
     caroTimerRaf = requestAnimationFrame(tick);

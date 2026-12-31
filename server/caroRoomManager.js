@@ -1,5 +1,5 @@
-const crypto = require('node:crypto');
 const C = require('../engine/caroEngine');
+const { generateRoomCode, sanitizeName } = require('./utils');
 
 const DEFAULT_CARO_SETTINGS = {
   boardSize: 15, // 15 | 19
@@ -15,14 +15,6 @@ function sanitizeCaroSettings(input = {}, base = DEFAULT_CARO_SETTINGS) {
   const ts = Number(input.turnSeconds);
   const turnSeconds = [15, 30, 60].includes(ts) ? ts : base.turnSeconds;
   return { boardSize, blockTwoEnds, turnSeconds };
-}
-
-function generateRoomCode(existing) {
-  for (let i = 0; i < 100; i++) {
-    const code = String(crypto.randomInt(10000, 100000));
-    if (!existing.has(code)) return code;
-  }
-  return String(Date.now()).slice(-5);
 }
 
 class CaroRoomManager {

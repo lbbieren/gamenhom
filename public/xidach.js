@@ -416,13 +416,17 @@
   }
 
   function startXdTimerLoop() {
+    let prevSec = -1;
     function tick() {
       if (!xdState || !xdState.game) return;
       if (xdState.status === 'ROUND_OVER') {
         if (xdState.game.autoNextDeadline) {
           const secs = Math.max(0, Math.ceil((xdState.game.autoNextDeadline - Date.now()) / 1000));
-          $('btnXdNextRound').textContent = `▶ Chia ván mới (${secs}s)`;
-          $('xdBanner').textContent = `${xdState.game.banner} • Tự chia ván mới sau ${secs}s`;
+          if (secs !== prevSec) {
+            prevSec = secs;
+            $('btnXdNextRound').textContent = `▶ Chia ván mới (${secs}s)`;
+            $('xdBanner').textContent = `${xdState.game.banner} • Tự chia ván mới sau ${secs}s`;
+          }
           if (secs > 0) xdTimerRaf = requestAnimationFrame(tick);
         }
         return;
@@ -432,10 +436,13 @@
       const pct = Math.min(100, (remaining / xdState.game.turnTimeoutMs) * 100);
       const secs = Math.ceil(remaining / 1000);
       document.querySelectorAll('[data-xd-timer-bar="1"]').forEach((b) => (b.style.width = `${pct}%`));
-      document.querySelectorAll('[data-xd-timer-text="1"]').forEach((t) => {
-        t.textContent = `⏱ ${secs}s`;
-        t.classList.toggle('urgent', secs <= 5);
-      });
+      if (secs !== prevSec) {
+        prevSec = secs;
+        document.querySelectorAll('[data-xd-timer-text="1"]').forEach((t) => {
+          t.textContent = `⏱ ${secs}s`;
+          t.classList.toggle('urgent', secs <= 5);
+        });
+      }
       xdTimerRaf = requestAnimationFrame(tick);
     }
     xdTimerRaf = requestAnimationFrame(tick);

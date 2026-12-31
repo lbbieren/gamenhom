@@ -1,17 +1,9 @@
-const crypto = require('node:crypto');
 const X = require('../engine/xiDachEngine');
+const { generateRoomCode, sanitizeName } = require('./utils');
 
 const BOT_NAMES = ['Bot Hùng', 'Bot Lan', 'Bot Minh', 'Bot Thảo', 'Bot Nam'];
 const TURN_TIMEOUT_MS = 25000;
 const AUTO_NEXT_ROUND_MS = 5000;
-
-function generateRoomCode(existing) {
-  for (let i = 0; i < 100; i++) {
-    const code = String(crypto.randomInt(10000, 100000));
-    if (!existing.has(code)) return code;
-  }
-  return String(Date.now()).slice(-5);
-}
 
 class XiDachRoomManager {
   constructor(io) {

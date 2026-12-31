@@ -1,11 +1,11 @@
-# Tiến Lên Miền Nam Online
+# Game Nhóm Online (`gamenhom.onrender.com`)
 
-Web game **Tiến Lên Miền Nam Online** (2–4 người chơi + AI Bot) theo luật chuẩn Việt Nam:
-- Phân hạng **Nhất – Nhì – Ba – Bét** + luật **Hưởng sái**
-- **Chặt Heo / Chặt Hàng** đầy đủ (`3 đôi thông`, `Tứ quý`, `4 đôi thông` **chặt không cần vòng**), hỗ trợ **Chặt chồng**
-- **Tới Trắng** (Sảnh rồng, Tứ quý 2, 5 đôi thông, 6 đôi, ván đầu Tứ quý 3 / 3 đôi thông có 3♠)
-- **Thối** (Heo đen/đỏ, 3 đôi thông, Tứ quý, 4 đôi thông) & **Cóng (Cháy)** + bảng điểm chip ảo
-- Tạo phòng bằng mã 5 ký tự + link mời `?room=CODE`, không cần đăng ký tài khoản, hỗ trợ tải lại trang không mất bài.
+> **Nguyên tắc thiết kế số 1 (Mobile-First):** Người chơi chủ yếu chơi cùng nhau trên **điện thoại**. Mọi game và tính năng mới luôn ưu tiên tối ưu trải nghiệm điện thoại trước: khóa khung `100dvh` không cuộn màn hình, tự xoay ngang (Auto-Landscape) cho các game bài, hộp thoại mở toàn màn hình + nút `↩ Thu nhỏ` rõ ràng, vùng chạm to dễ bấm, mã phòng toàn số bật sẵn bàn phím số (`inputmode="numeric"`).
+
+Web game chơi cùng bạn bè gồm 3 game đang mở:
+1. **Tiến Lên** (Miền Nam & Theo nước Miền Bắc, 2–4 người + Bot AI)
+2. **Cờ Caro** (15×15 / 19×19, Chặn 2 đầu / Tự do, 1v1 + Khán giả + Bot AI)
+3. **Xì Dách** (2–6 người + Bot AI, Xì Bàng / Xì Dách / Ngũ Linh / Xét từng nhà)
 
 ## Chạy cục bộ (Local)
 ```bash

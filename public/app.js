@@ -12,7 +12,6 @@
   let activeDrag = null; // window-level drag state (prevents orphaned ghosts)
   let pendingHandRerender = false;
   let soundEnabled = true;
-  let unreadChat = 0;
   let timerRaf = null;
   let lastEventSignature = '';
   let lastTableSignature = '';
@@ -1462,6 +1461,7 @@
   }
 
   function startTimerLoop() {
+    let prevRenderedSec = -1;
     function tick() {
       if (!roomState || roomState.status !== 'PLAYING' || !roomState.game?.turnDeadline) return;
       const remaining = Math.max(0, roomState.game.turnDeadline - Date.now());
@@ -1471,12 +1471,14 @@
       document.querySelectorAll('[data-timer-bar="1"]').forEach((bar) => {
         bar.style.width = `${pct}%`;
       });
-      document.querySelectorAll('[data-timer-text="1"]').forEach((txt) => {
-        txt.textContent = `⏱ ${secs}s`;
-        txt.classList.toggle('urgent', secs <= 5);
-      });
+      if (secs !== prevRenderedSec) {
+        prevRenderedSec = secs;
+        document.querySelectorAll('[data-timer-text="1"]').forEach((txt) => {
+          txt.textContent = `⏱ ${secs}s`;
+          txt.classList.toggle('urgent', secs <= 5);
+        });
+      }
 
-      // Subtle tick sound during last 5 seconds of YOUR turn
       if (roomState.game.turnPlayerId === roomState.viewerId && secs <= 5 && secs > 0 && secs !== lastTickSec) {
         lastTickSec = secs;
         sfx.tick();
