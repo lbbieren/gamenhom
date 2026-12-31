@@ -393,6 +393,7 @@
   }
 
   function maybeShowMobileFullscreenPrompt(preferLandscape = false) {
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
     if (!mobileFsOverlay) return;
     if (fsPromptDismissed || document.fullscreenElement || !isMobileDevice()) return;
     if (!document.documentElement.requestFullscreen) return;

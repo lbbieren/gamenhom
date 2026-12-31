@@ -36,6 +36,7 @@ body.in-game-mode {
   position: fixed;
   inset: 0;
   width: 100%;
+  min-height: 0 !important;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
@@ -1059,10 +1060,13 @@ input:focus, select:focus { border-color: var(--gold); }
     left: 100dvw;
     right: auto;
     bottom: auto;
+    min-width: 0 !important;
+    min-height: 0 !important;
     width: 100vh;
     height: 100vw;
     width: 100dvh;
     height: 100dvw;
+    max-height: 100dvw;
     transform: rotate(90deg);
     transform-origin: top left;
     overflow: hidden;
@@ -1233,6 +1237,7 @@ body.in-caro-mode {
   position: fixed;
   inset: 0;
   width: 100%;
+  min-height: 0 !important;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
@@ -1474,6 +1479,7 @@ body.in-xidach-mode {
   position: fixed;
   inset: 0;
   width: 100%;
+  min-height: 0 !important;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
@@ -1724,10 +1730,13 @@ body.in-xidach-mode {
     left: 100dvw;
     right: auto;
     bottom: auto;
+    min-width: 0 !important;
+    min-height: 0 !important;
     width: 100vh;
     height: 100vw;
     width: 100dvh;
     height: 100dvw;
+    max-height: 100dvw;
     transform: rotate(90deg);
     transform-origin: top left;
     overflow: hidden;
@@ -1829,10 +1838,12 @@ body.in-xidach-mode {
 .fs-overlay-card {
   width: 100%;
   max-width: 340px;
+  max-height: 92%;
+  overflow-y: auto;
   background: #0f241c;
   border: 2px solid var(--gold);
   border-radius: 18px;
-  padding: 20px 18px;
+  padding: 18px 16px;
   text-align: center;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
   display: flex;
@@ -1859,6 +1870,7 @@ body.in-loto-mode {
   position: fixed;
   inset: 0;
   width: 100%;
+  min-height: 0 !important;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
