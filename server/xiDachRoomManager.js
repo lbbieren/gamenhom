@@ -3,6 +3,7 @@ const X = require('../engine/xiDachEngine');
 
 const BOT_NAMES = ['Bot Hùng', 'Bot Lan', 'Bot Minh', 'Bot Thảo', 'Bot Nam'];
 const TURN_TIMEOUT_MS = 25000;
+const AUTO_NEXT_ROUND_MS = 5000;
 
 function generateRoomCode(existing) {
   for (let i = 0; i < 100; i++) {
@@ -37,6 +38,7 @@ class XiDachRoomManager {
       game: null,
       turnTimer: null,
       botTimer: null,
+      autoNextTimer: null,
       emptyCleanupTimer: null,
     };
 
@@ -202,6 +204,10 @@ class XiDachRoomManager {
       const curIdx = room.players.findIndex((p) => p.id === room.dealerId);
       room.dealerId = room.players[(curIdx + 1) % room.players.length].id;
     }
+    // If rotating dealer during ROUND_OVER, refresh the 5s auto-next countdown
+    if (room.status === 'ROUND_OVER' && room.game) {
+      this._scheduleAutoNextRound(room);
+    }
     this._broadcast(room);
     return { ok: true };
   }
@@ -256,14 +262,6 @@ class XiDachRoomManager {
     const nonDealers = room.players.filter((p) => p.id !== room.dealerId);
     const dealerEval = X.evaluateHand(hands[room.dealerId]);
 
-    // Check if any non-dealer has instant Xì Bàng / Xì Dách
-    for (const p of nonDealers) {
-      const ev = X.evaluateHand(hands[p.id]);
-      if (ev.type === 'XI_BANG' || ev.type === 'XI_DACH') {
-        playerStatus[p.id] = 'SPECIAL';
-      }
-    }
-
     room.game = {
       deck,
       hands,
@@ -272,18 +270,32 @@ class XiDachRoomManager {
       dealerRevealed: false,
       turnPlayerId: null,
       turnDeadline: Date.now() + TURN_TIMEOUT_MS,
+      autoNextDeadline: null,
       banner: `Ván ${room.roundNumber} bắt đầu! Nhà Cái: ${this._name(room, room.dealerId)}`,
     };
 
-    // If Dealer immediately has Xì Bàng or Xì Dách -> reveal and settle all players immediately!
+    // 1. If Dealer immediately has Xì Bàng or Xì Dách -> reveal & settle everyone right away!
     if (dealerEval.type === 'XI_BANG' || dealerEval.type === 'XI_DACH') {
       room.game.dealerRevealed = true;
-      room.game.banner = `👑 Nhà Cái ${this._name(room, room.dealerId)} có ${dealerEval.label}! Xét cả bàn ngay!`;
+      room.game.banner = `👑 Nhà Cái ${this._name(room, room.dealerId)} khui ${dealerEval.label}! Xét cả bàn ngay!`;
       this._settleAllAndFinish(room);
       return;
     }
 
-    // Start first waiting non-dealer turn
+    // 2. Any Nhà Con with Xì Bàng or Xì Dách -> immediately flip open & win 2x right away!
+    const instantWinners = [];
+    for (const p of nonDealers) {
+      const ev = X.evaluateHand(hands[p.id]);
+      if (ev.type === 'XI_BANG' || ev.type === 'XI_DACH') {
+        this._settleSinglePlayer(room, p.id);
+        instantWinners.push(`${p.name} (${ev.label})`);
+      }
+    }
+    if (instantWinners.length > 0) {
+      room.game.banner = `🎉 Khui bài thắng ngay: ${instantWinners.join(', ')}!`;
+    }
+
+    // 3. Start first waiting non-dealer turn (if any remain)
     const firstWaiting = nonDealers.find((p) => playerStatus[p.id] === 'WAITING');
     if (firstWaiting) {
       room.status = 'PLAYERS_TURN';
@@ -293,8 +305,8 @@ class XiDachRoomManager {
       this._broadcast(room);
       this._scheduleTurn(room);
     } else {
-      // Everyone had Xì Bàng / Xì Dách -> straight to Dealer turn!
-      this._enterDealerTurn(room);
+      // Every Nhà Con already won with Xì Dách / Xì Bàng -> finish round immediately!
+      this._settleAllAndFinish(room);
     }
   }
 
@@ -432,10 +444,8 @@ class XiDachRoomManager {
       (p) => p.id !== room.dealerId && g.playerStatus[p.id] !== 'REVEALED'
     );
     if (stillUnrevealed.length === 0) {
-      this._clearTimers(room);
-      room.status = 'ROUND_OVER';
-      g.turnPlayerId = null;
-      g.banner = `🏁 Kết thúc Ván ${room.roundNumber}!`;
+      this._settleAllAndFinish(room);
+      return { ok: true };
     } else {
       g.turnDeadline = Date.now() + TURN_TIMEOUT_MS;
     }
@@ -529,7 +539,24 @@ class XiDachRoomManager {
     room.status = 'ROUND_OVER';
     g.turnPlayerId = null;
     g.banner = `🏁 Kết thúc Ván ${room.roundNumber}! Nhà Cái ${dealerDelta >= 0 ? '+' : ''}${dealerDelta.toLocaleString()} chip`;
+    this._scheduleAutoNextRound(room);
     this._broadcast(room);
+  }
+
+  _scheduleAutoNextRound(room) {
+    if (room.autoNextTimer) {
+      clearTimeout(room.autoNextTimer);
+      room.autoNextTimer = null;
+    }
+    if (!room.game) return;
+    room.game.autoNextDeadline = Date.now() + AUTO_NEXT_ROUND_MS;
+    room.autoNextTimer = setTimeout(() => {
+      room.autoNextTimer = null;
+      const hasHuman = room.players.some((p) => !p.isBot && p.connected);
+      if (room.status === 'ROUND_OVER' && room.players.length >= 2 && hasHuman) {
+        this._startRound(room);
+      }
+    }, AUTO_NEXT_ROUND_MS);
   }
 
   _scheduleTurn(room) {
@@ -614,6 +641,7 @@ class XiDachRoomManager {
             turnPlayerId: g.turnPlayerId,
             turnDeadline: g.turnDeadline,
             turnTimeoutMs: TURN_TIMEOUT_MS,
+            autoNextDeadline: g.autoNextDeadline || null,
             banner: g.banner,
           }
         : null,
@@ -647,6 +675,10 @@ class XiDachRoomManager {
     if (room.botTimer) {
       clearTimeout(room.botTimer);
       room.botTimer = null;
+    }
+    if (room.autoNextTimer) {
+      clearTimeout(room.autoNextTimer);
+      room.autoNextTimer = null;
     }
     if (room.emptyCleanupTimer) {
       clearTimeout(room.emptyCleanupTimer);

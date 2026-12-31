@@ -352,7 +352,7 @@
     $('btnXdSwitchDealer').classList.toggle('hidden', !isOver || !isHost);
     $('btnXdBackLobby').classList.toggle('hidden', !isOver || !isHost);
 
-    if (!isOver) startXdTimerLoop();
+    startXdTimerLoop();
   }
 
   function buildSeatCard(p, isSelf, showRevealBtn) {
@@ -419,7 +419,17 @@
 
   function startXdTimerLoop() {
     function tick() {
-      if (!xdState || xdState.status === 'ROUND_OVER' || !xdState.game?.turnDeadline) return;
+      if (!xdState || !xdState.game) return;
+      if (xdState.status === 'ROUND_OVER') {
+        if (xdState.game.autoNextDeadline) {
+          const secs = Math.max(0, Math.ceil((xdState.game.autoNextDeadline - Date.now()) / 1000));
+          $('btnXdNextRound').textContent = `▶ Chia ván mới (${secs}s)`;
+          $('xdBanner').textContent = `${xdState.game.banner} • Tự chia ván mới sau ${secs}s`;
+          if (secs > 0) xdTimerRaf = requestAnimationFrame(tick);
+        }
+        return;
+      }
+      if (!xdState.game.turnDeadline) return;
       const remaining = Math.max(0, xdState.game.turnDeadline - Date.now());
       const pct = Math.min(100, (remaining / xdState.game.turnTimeoutMs) * 100);
       const secs = Math.ceil(remaining / 1000);
