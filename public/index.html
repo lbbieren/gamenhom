@@ -288,6 +288,17 @@
   <!-- TOAST -->
   <div id="toast" class="toast hidden"></div>
 
+  <!-- MOBILE FULLSCREEN PROMPT OVERLAY (All 3 games: Tiến Lên, Cờ Caro, Xì Dách) -->
+  <div id="mobileFsOverlay" class="fs-overlay hidden">
+    <div class="fs-overlay-card">
+      <div class="fs-overlay-icon">⛶</div>
+      <h3>Chơi toàn màn hình mượt hơn!</h3>
+      <p class="muted">Ẩn thanh địa chỉ trình duyệt để bàn chơi rộng rãi, dễ bấm hơn trên điện thoại.</p>
+      <button id="btnMobileFsEnter" class="btn btn-gold btn-lg btn-full">⛶ Mở toàn màn hình</button>
+      <button id="btnMobileFsSkip" class="btn-link" style="margin-top:8px">Bỏ qua, chơi ngay</button>
+    </div>
+  </div>
+
   <!-- ========== CỜ CARO VIEWS ========== -->
   <header id="caroTopBar" class="top-bar hidden">
     <div class="top-left">
@@ -299,6 +310,7 @@
       <span id="caroHeaderRule" class="mode-pill">15×15 • Chặn 2 đầu</span>
     </div>
     <div class="top-right">
+      <button id="btnCaroFullscreen" class="btn-icon" title="Toàn màn hình">⛶</button>
       <button id="btnCaroSound" class="btn-icon" title="Bật/tắt âm thanh">🔊</button>
       <button id="btnCaroLeave" class="btn-icon btn-danger-outline" title="Rời phòng">Thoát</button>
     </div>

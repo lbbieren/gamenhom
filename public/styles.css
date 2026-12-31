@@ -1818,3 +1818,49 @@ body.in-xidach-mode {
   .xd-action-bar { min-height: auto; gap: 6px; }
   .xd-action-bar .btn { padding: 7px 12px; font-size: 0.78rem; }
 }
+
+/* ========== MOBILE FULLSCREEN PROMPT & EXIT BUTTON ========== */
+.btn-fs-active {
+  background: rgba(245, 158, 11, 0.25) !important;
+  border-color: var(--gold-bright) !important;
+  color: var(--gold-bright) !important;
+  font-weight: 800;
+}
+.fs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(5, 13, 10, 0.78);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.fs-overlay-card {
+  width: 100%;
+  max-width: 340px;
+  background: #0f241c;
+  border: 2px solid var(--gold);
+  border-radius: 18px;
+  padding: 20px 18px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.fs-overlay-icon {
+  font-size: 2.2rem;
+  color: var(--gold-bright);
+  line-height: 1;
+}
+.fs-overlay-card h3 {
+  font-size: 1.05rem;
+  color: #fff;
+}
+.fs-overlay-card .muted {
+  font-size: 0.82rem;
+  margin-bottom: 6px;
+}

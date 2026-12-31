@@ -299,11 +299,92 @@
     inputName.focus();
   });
 
+  // Shared Fullscreen Manager (all 3 games: Tiến Lên, Cờ Caro, Xì Dách)
+  let fsPromptDismissed = false;
+  let fsRequestedLandscape = false;
+  const mobileFsOverlay = $('mobileFsOverlay');
+
+  function isMobileDevice() {
+    return window.matchMedia('(max-width: 900px)').matches || window.matchMedia('(pointer: coarse)').matches;
+  }
+
+  function updateFullscreenButtons() {
+    const isFs = Boolean(document.fullscreenElement);
+    ['btnFullscreen', 'btnCaroFullscreen', 'btnXdFullscreen'].forEach((id) => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.textContent = isFs ? '↩ Thu nhỏ' : '⛶';
+      btn.title = isFs ? 'Thoát toàn màn hình' : 'Mở toàn màn hình';
+      btn.classList.toggle('btn-fs-active', isFs);
+    });
+    if (isFs && mobileFsOverlay) {
+      mobileFsOverlay.classList.add('hidden');
+    }
+  }
+
+  async function enterFullscreen(preferLandscape = false) {
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+      if (preferLandscape && screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch (_) {
+      showToast('Trình duyệt không hỗ trợ tự khóa toàn màn hình — bạn xoay ngang máy để chơi nhé!');
+    } finally {
+      if (mobileFsOverlay) mobileFsOverlay.classList.add('hidden');
+      updateFullscreenButtons();
+    }
+  }
+
+  async function exitFullscreen() {
+    try {
+      if (screen.orientation && screen.orientation.unlock) {
+        try { screen.orientation.unlock(); } catch (_) {}
+      }
+      if (document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch (_) {}
+    updateFullscreenButtons();
+  }
+
+  async function toggleFullscreen(preferLandscape = false) {
+    if (document.fullscreenElement) await exitFullscreen();
+    else await enterFullscreen(preferLandscape);
+  }
+
+  function maybeShowMobileFullscreenPrompt(preferLandscape = false) {
+    if (!mobileFsOverlay) return;
+    if (fsPromptDismissed || document.fullscreenElement || !isMobileDevice()) return;
+    if (!document.documentElement.requestFullscreen) return;
+    fsRequestedLandscape = preferLandscape;
+    mobileFsOverlay.classList.remove('hidden');
+  }
+
+  function hideMobileFullscreenPrompt() {
+    if (mobileFsOverlay) mobileFsOverlay.classList.add('hidden');
+  }
+
+  document.addEventListener('fullscreenchange', updateFullscreenButtons);
+  $('btnMobileFsEnter').addEventListener('click', () => {
+    fsPromptDismissed = true;
+    enterFullscreen(fsRequestedLandscape);
+  });
+  $('btnMobileFsSkip').addEventListener('click', () => {
+    fsPromptDismissed = true;
+    hideMobileFullscreenPrompt();
+  });
+
   // Shared bridge for sibling games (Cờ Caro, Xì Dách, etc.)
   window.GameHub = {
     socket,
     showToast,
     sfx,
+    toggleFullscreen,
+    maybeShowMobileFullscreenPrompt,
+    hideMobileFullscreenPrompt,
     getSoundEnabled: () => soundEnabled,
     toggleSound: () => {
       soundEnabled = !soundEnabled;
@@ -315,6 +396,7 @@
       return soundEnabled;
     },
     returnToHub: () => {
+      hideMobileFullscreenPrompt();
       currentPreRoomView = 'HUB';
       history.replaceState(null, '', '/');
       render();
@@ -385,20 +467,7 @@
     $('btnSound').textContent = soundEnabled ? '🔊' : '🔇';
   });
 
-  $('btnFullscreen').addEventListener('click', async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-        if (screen.orientation && screen.orientation.lock) {
-          screen.orientation.lock('landscape').catch(() => {});
-        }
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch (_) {
-      showToast('Xoay ngang điện thoại để có trải nghiệm tốt nhất!');
-    }
-  });
+  $('btnFullscreen').addEventListener('click', () => toggleFullscreen(true));
 
   $('btnLeave').addEventListener('click', () => {
     socket.emit('leave_room');
@@ -816,6 +885,7 @@
 
     if (roomState.status === 'LOBBY') {
       document.body.classList.remove('in-game-mode');
+      hideMobileFullscreenPrompt();
       viewLobby.classList.remove('hidden');
       viewGame.classList.add('hidden');
       $('modalSummary').classList.add('hidden');
@@ -825,6 +895,7 @@
       viewLobby.classList.add('hidden');
       viewGame.classList.remove('hidden');
       renderGame();
+      maybeShowMobileFullscreenPrompt(true);
     }
   }
 

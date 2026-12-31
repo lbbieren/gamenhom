@@ -105,6 +105,7 @@
   $('btnCaroCopyLink').addEventListener('click', copyCaroLink);
   $('btnCaroLobbyCopyLink').addEventListener('click', copyCaroLink);
   $('btnCaroSound').addEventListener('click', () => Hub.toggleSound());
+  $('btnCaroFullscreen').addEventListener('click', () => Hub.toggleFullscreen(false));
 
   $('btnCaroLeave').addEventListener('click', () => {
     socket.emit('caro_leave_room');
@@ -214,6 +215,7 @@
 
     if (caroState.status === 'LOBBY') {
       document.body.classList.remove('in-caro-mode');
+      Hub.hideMobileFullscreenPrompt();
       viewCaroLobby.classList.remove('hidden');
       viewCaroGame.classList.add('hidden');
       renderCaroLobby();
@@ -222,6 +224,7 @@
       viewCaroLobby.classList.add('hidden');
       viewCaroGame.classList.remove('hidden');
       renderCaroBoard();
+      Hub.maybeShowMobileFullscreenPrompt(false);
     }
   }
 

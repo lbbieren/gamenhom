@@ -104,20 +104,7 @@
   $('btnXdCopyLink').addEventListener('click', copyXdLink);
   $('btnXdLobbyCopyLink').addEventListener('click', copyXdLink);
   $('btnXdSound').addEventListener('click', () => Hub.toggleSound());
-  $('btnXdFullscreen').addEventListener('click', async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-        if (screen.orientation && screen.orientation.lock) {
-          screen.orientation.lock('landscape').catch(() => {});
-        }
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch (_) {
-      Hub.showToast('Xoay ngang điện thoại để có trải nghiệm tốt nhất!');
-    }
-  });
+  $('btnXdFullscreen').addEventListener('click', () => Hub.toggleFullscreen(true));
 
   $('btnXdRules').addEventListener('click', () => $('modalXdRules').classList.remove('hidden'));
   $('btnXdEntryRules').addEventListener('click', () => $('modalXdRules').classList.remove('hidden'));
@@ -245,6 +232,7 @@
 
     if (xdState.status === 'LOBBY') {
       document.body.classList.remove('in-xidach-mode');
+      Hub.hideMobileFullscreenPrompt();
       viewXdLobby.classList.remove('hidden');
       viewXdGame.classList.add('hidden');
       renderXdLobby();
@@ -253,6 +241,7 @@
       viewXdLobby.classList.add('hidden');
       viewXdGame.classList.remove('hidden');
       renderXdTable();
+      Hub.maybeShowMobileFullscreenPrompt(true);
     }
   }
 
