@@ -1429,7 +1429,7 @@ body.in-caro-mode {
   .caro-player-row { font-size: 0.76rem; }
   .caro-status-pill { font-size: 0.76rem; padding: 4px 12px; max-width: 100%; }
   .caro-board {
-    --board-dim: min(96vw, calc(100dvh - 215px));
+    --board-dim: min(95vw, calc(100dvh - 230px));
     border-width: 2px;
     border-radius: 8px;
   }
@@ -1641,22 +1641,76 @@ body.in-xidach-mode {
   flex-shrink: 0;
 }
 
+/* Global Mobile Polish (Hub, Entry, Lobby, Top Bar & Xì Dách) */
 @media (max-width: 680px) {
-  body.in-xidach-mode .top-bar { height: 42px; padding: 0 8px; }
+  .top-bar { height: 44px; padding: 0 8px; }
+  .top-left, .top-right { gap: 5px; }
+  .brand-mini, .bet-pill, .mode-pill { display: none; }
+  .room-pill, .btn-icon, .btn-chip { padding: 4px 8px; font-size: 0.76rem; }
+
+  .view-home { padding: 12px; align-items: flex-start; }
+  .home-card { padding: 18px 14px; border-radius: 16px; }
+  .home-card h1 { font-size: 1.55rem; }
+  .subtitle { font-size: 0.85rem; margin-bottom: 16px; }
+  .hub-large .game-tile { padding: 12px 10px; }
+  .home-grid, .seats-grid, .game-hub-grid { grid-template-columns: 1fr; gap: 10px; }
+
+  .view-lobby { padding: 12px 10px; }
+  .lobby-container { padding: 14px; border-radius: 16px; }
+  .lobby-header h2 { font-size: 1.2rem; }
+  .seat-card { padding: 10px 12px; }
+
+  /* Xì Dách Mobile Portrait: crisp 2-col opponent grid, zero overflow */
+  .xd-game-view { padding: 6px 8px 8px; gap: 6px; }
+  .xd-banner { font-size: 0.74rem; padding: 4px 10px; }
+  .xd-players-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 6px;
+  }
+  .xd-seat-card {
+    min-width: 0;
+    width: 100%;
+    padding: 6px 8px;
+    gap: 4px;
+    border-radius: 10px;
+  }
+  .xd-seat-card.self-card { padding: 7px 10px; }
+  .xd-seat-head { font-size: 0.74rem; gap: 4px; }
+  .xd-seat-head > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .xd-eval-pill { font-size: 0.68rem; padding: 2px 7px; text-align: center; }
+  .xd-card { width: 40px; height: 58px; margin-left: -12px; padding: 3px 4px; }
+  .xd-card.big { width: 52px; height: 74px; margin-left: -10px; padding: 4px 5px; }
+  .xd-card-rank { font-size: 0.76rem; }
+  .xd-card.big .xd-card-rank { font-size: 0.9rem; }
+  .xd-card-suit { font-size: 1.1rem; }
+  .xd-card.big .xd-card-suit { font-size: 1.5rem; }
+  .xd-reveal-btn { padding: 3px 8px; font-size: 0.72rem; }
+  .xd-action-bar { gap: 6px; }
+  .xd-action-bar .btn { padding: 7px 13px; font-size: 0.82rem; }
+}
+
+/* Xì Dách Mobile Landscape: compact heights so everything fits 100dvh */
+@media (max-height: 540px) and (orientation: landscape) {
+  body.in-xidach-mode .top-bar { height: 34px; padding: 0 8px; }
   body.in-xidach-mode .brand-mini,
   body.in-xidach-mode .bet-pill { display: none; }
-  body.in-xidach-mode .room-pill,
-  body.in-xidach-mode .btn-icon,
-  body.in-xidach-mode .btn-chip { padding: 4px 8px; font-size: 0.76rem; }
-  .xd-game-view { padding: 6px 8px 8px; gap: 6px; }
-  .xd-banner { font-size: 0.75rem; padding: 4px 10px; }
-  .xd-seat-card { min-width: 145px; padding: 6px 8px; gap: 4px; border-radius: 10px; }
-  .xd-seat-head { font-size: 0.76rem; }
-  .xd-card { width: 42px; height: 62px; margin-left: -12px; }
-  .xd-card.big { width: 54px; height: 78px; margin-left: -10px; }
-  .xd-card-rank { font-size: 0.78rem; }
-  .xd-card.big .xd-card-rank { font-size: 0.92rem; }
-  .xd-card-suit { font-size: 1.15rem; }
-  .xd-card.big .xd-card-suit { font-size: 1.55rem; }
-  .xd-action-bar .btn { padding: 8px 14px; font-size: 0.84rem; }
+  .xd-game-view { padding: 4px 8px 6px; gap: 4px; }
+  .xd-banner { font-size: 0.7rem; padding: 2px 10px; }
+  .xd-seat-card { min-width: 130px; padding: 4px 8px; gap: 3px; border-radius: 9px; }
+  .xd-seat-card.self-card { padding: 5px 10px; }
+  .xd-seat-head { font-size: 0.72rem; }
+  .xd-eval-pill { font-size: 0.66rem; padding: 1px 7px; }
+  .xd-card { width: 34px; height: 48px; margin-left: -10px; padding: 2px 3px; }
+  .xd-card.big { width: 44px; height: 62px; margin-left: -8px; padding: 3px 4px; }
+  .xd-card-rank { font-size: 0.68rem; }
+  .xd-card.big .xd-card-rank { font-size: 0.8rem; }
+  .xd-card-suit { font-size: 0.95rem; }
+  .xd-card.big .xd-card-suit { font-size: 1.25rem; }
+  .xd-action-bar .btn { padding: 5px 11px; font-size: 0.76rem; }
 }
