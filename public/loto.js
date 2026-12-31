@@ -387,7 +387,8 @@
 
     const hdr = document.createElement('div');
     hdr.className = 'lt-ticket-header';
-    hdr.textContent = `★ VÉ LÔ TÔ 90 SỐ • ${ticket.theme.name} ★`;
+    const serialStr = ticket.serial ? `#${String(ticket.serial).padStart(2, '0')} • ` : '';
+    hdr.textContent = `★ VÉ LÔ TÔ ${serialStr}${ticket.theme.name} ★`;
     el.appendChild(hdr);
 
     // 3 visual blocks of 3x9 rows

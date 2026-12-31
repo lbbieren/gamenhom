@@ -28,7 +28,7 @@ class LotoRoomManager {
           wins: 0,
           isReady: false,
           isSpectator: false,
-          ticket: L.generateTicket(),
+          ticket: L.generateUniqueTicket([], null, 1),
         },
       ],
       game: null,
@@ -71,6 +71,7 @@ class LotoRoomManager {
 
     const pid = playerId || `lt_${Math.random().toString(36).slice(2, 10)}`;
     const joinMidGame = room.status === 'PLAYING';
+    const existingTickets = room.players.map((p) => p.ticket);
     room.players.push({
       id: pid,
       socketId: socket.id,
@@ -79,7 +80,7 @@ class LotoRoomManager {
       wins: 0,
       isReady: false,
       isSpectator: joinMidGame,
-      ticket: L.generateTicket(),
+      ticket: L.generateUniqueTicket(existingTickets),
     });
     this._bind(socket, code, pid);
     this._broadcast(room);
@@ -138,7 +139,8 @@ class LotoRoomManager {
     }
     const player = room.players.find((p) => p.id === mapping.playerId);
     if (!player) return { ok: false };
-    player.ticket = L.generateTicket(themeId);
+    const otherTickets = room.players.filter((p) => p.id !== player.id).map((p) => p.ticket);
+    player.ticket = L.generateUniqueTicket(otherTickets, themeId, player.ticket?.serial);
     player.isReady = false;
     this._broadcast(room);
     return { ok: true };
@@ -167,11 +169,13 @@ class LotoRoomManager {
     room.roundNumber += 1;
     room.status = 'PLAYING';
 
-    // Promote all spectators into active players; anyone not Ready gets a fresh random ticket!
+    // Promote all spectators into active players; anyone not Ready gets a fresh unique random ticket!
+    const keptTickets = room.players.filter((p) => p.isReady && !p.isSpectator).map((p) => p.ticket);
     for (const p of room.players) {
       p.isSpectator = false;
       if (!p.isReady) {
-        p.ticket = L.generateTicket();
+        p.ticket = L.generateUniqueTicket(keptTickets, null, p.ticket?.serial);
+        keptTickets.push(p.ticket);
         p.isReady = true;
       }
     }
@@ -198,10 +202,12 @@ class LotoRoomManager {
     this._clearTimers(room);
     room.status = 'LOBBY';
     room.game = null;
+    const freshTickets = [];
     for (const p of room.players) {
       p.isSpectator = false;
       p.isReady = false;
-      p.ticket = L.generateTicket(p.ticket?.theme?.id);
+      p.ticket = L.generateUniqueTicket(freshTickets, p.ticket?.theme?.id, p.ticket?.serial);
+      freshTickets.push(p.ticket);
     }
     this._broadcast(room);
     return { ok: true };

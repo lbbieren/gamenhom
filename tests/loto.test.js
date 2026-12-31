@@ -51,3 +51,24 @@ test('LotoEngine evaluateTicket detects waiting (4/5) and Kinh (5/5) rows accura
   assert.equal(winCheck.hasKinh, true);
   assert.ok(winCheck.winningRows.includes(0));
 });
+
+test('LotoEngine generateUniqueTicket produces 12 distinct tickets with zero duplicate 5-number rows', () => {
+  const tickets = [];
+  const allRowKeys = new Set();
+  const allSigs = new Set();
+
+  for (let i = 0; i < 12; i++) {
+    const t = L.generateUniqueTicket(tickets);
+    tickets.push(t);
+    const sig = L.getTicketSignature(t.grid);
+    assert.equal(allSigs.has(sig), false, 'Duplicate ticket signature found');
+    allSigs.add(sig);
+
+    for (const row of t.grid) {
+      const rk = row.filter((v) => v > 0).sort((a, b) => a - b).join('-');
+      assert.equal(allRowKeys.has(rk), false, `Duplicate 5-number row found: ${rk}`);
+      allRowKeys.add(rk);
+    }
+  }
+  assert.equal(tickets.length, 12);
+});

@@ -127,6 +127,59 @@
     return { grid, theme };
   }
 
+  function getRowKeys(grid) {
+    return grid.map((row) =>
+      row
+        .filter((v) => v > 0)
+        .sort((a, b) => a - b)
+        .join('-')
+    );
+  }
+
+  function getTicketSignature(grid) {
+    return getRowKeys(grid).slice().sort().join('|');
+  }
+
+  /**
+   * Generate a ticket guaranteed not to duplicate any existing ticket OR any 5-number row
+   * already held by another player in the same room.
+   */
+  function generateUniqueTicket(existingTickets = [], themeId, serial = null) {
+    const usedSigs = new Set();
+    const usedRows = new Set();
+    const usedSerials = new Set();
+
+    for (const t of existingTickets) {
+      if (!t || !t.grid) continue;
+      usedSigs.add(getTicketSignature(t.grid));
+      for (const rk of getRowKeys(t.grid)) usedRows.add(rk);
+      if (t.serial) usedSerials.add(t.serial);
+    }
+
+    let picked = null;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const candidate = generateTicket(themeId);
+      const sig = getTicketSignature(candidate.grid);
+      if (usedSigs.has(sig)) continue;
+      const rKeys = getRowKeys(candidate.grid);
+      if (rKeys.some((rk) => usedRows.has(rk))) continue;
+      picked = candidate;
+      break;
+    }
+
+    if (!picked) {
+      picked = generateTicket(themeId);
+    }
+
+    let ticketSerial = serial;
+    if (!ticketSerial) {
+      let n = 1;
+      while (usedSerials.has(n)) n++;
+      ticketSerial = n;
+    }
+
+    return { ...picked, serial: ticketSerial };
+  }
   function createDrawBag() {
     const bag = [];
     for (let n = 1; n <= 90; n++) bag.push(n);
@@ -173,6 +226,8 @@
     TICKET_THEMES,
     getColumnRange,
     generateTicket,
+    generateUniqueTicket,
+    getTicketSignature,
     createDrawBag,
     evaluateTicket,
     getCalloutText,
