@@ -1099,7 +1099,7 @@
       el.style.setProperty('--deal-i', idx);
       if (selectedIds.has(card.id)) el.classList.add('selected');
 
-      // Unified Pointer Events: tap to select, drag to reorder (works on PC + mobile + 90deg auto-landscape)
+      // Unified Pointer Events: tap to select, freeform floating drag-and-drop to ANY slot!
       let dragState = null;
 
       el.addEventListener('pointerdown', (e) => {
@@ -1109,6 +1109,7 @@
           startX: e.clientX,
           startY: e.clientY,
           dragging: false,
+          ghost: null,
         };
         try {
           el.setPointerCapture(e.pointerId);
@@ -1118,57 +1119,74 @@
       el.addEventListener('pointermove', (e) => {
         if (!dragState || e.pointerId !== dragState.pointerId) return;
         const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
-        if (!dragState.dragging && dist > 10) {
-          dragState.dragging = true;
-          el.classList.add('dragging');
-          sortMode = 'CUSTOM';
-          $('btnSort').textContent = SORT_LABELS.CUSTOM;
-        }
-        if (!dragState.dragging) return;
-
         const isRotated =
           document.body.classList.contains('in-game-mode') &&
           window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches;
+
+        if (!dragState.dragging && dist > 10) {
+          dragState.dragging = true;
+          el.classList.add('dragging-source');
+          sortMode = 'CUSTOM';
+          $('btnSort').textContent = SORT_LABELS.CUSTOM;
+
+          // Create floating ghost card attached to viewport (documentElement so rotation is explicit & exact)
+          const ghost = el.cloneNode(true);
+          ghost.classList.remove('dragging-source', 'selected');
+          ghost.classList.add('drag-ghost-card');
+          if (isRotated) ghost.classList.add('rotated');
+          ghost.style.width = `${el.offsetWidth}px`;
+          ghost.style.height = `${el.offsetHeight}px`;
+          ghost.style.left = `${e.clientX}px`;
+          ghost.style.top = `${e.clientY}px`;
+          document.documentElement.appendChild(ghost);
+          dragState.ghost = ghost;
+        }
+        if (!dragState.dragging) return;
+
+        // Move floating ghost card smoothly with finger/cursor
+        if (dragState.ghost) {
+          dragState.ghost.style.left = `${e.clientX}px`;
+          dragState.ghost.style.top = `${e.clientY}px`;
+        }
+
+        // Compute direct drop slot across ALL other cards in one shot (start, any middle gap, or end)
         const pointerAxis = isRotated ? e.clientY : e.clientX;
-
-        const siblings = Array.from(container.children);
-        const curIdx = siblings.indexOf(el);
-        if (curIdx === -1) return;
-
-        let targetIdx = curIdx;
-        for (let i = 0; i < siblings.length; i++) {
-          if (i === curIdx) continue;
-          const r = siblings[i].getBoundingClientRect();
+        const others = Array.from(container.children).filter((node) => node !== el);
+        let insertBeforeNode = null;
+        for (const other of others) {
+          const r = other.getBoundingClientRect();
           const mid = isRotated ? r.top + r.height / 2 : r.left + r.width / 2;
-          if (curIdx < i && pointerAxis > mid) {
-            targetIdx = i;
-          } else if (curIdx > i && pointerAxis < mid) {
-            targetIdx = i;
+          if (pointerAxis < mid) {
+            insertBeforeNode = other;
             break;
           }
         }
 
-        if (targetIdx !== curIdx) {
-          if (targetIdx > curIdx) {
-            container.insertBefore(el, siblings[targetIdx].nextSibling);
-          } else {
-            container.insertBefore(el, siblings[targetIdx]);
-          }
+        const alreadyInPlace = insertBeforeNode
+          ? el.nextSibling === insertBeforeNode
+          : el === container.lastElementChild;
+
+        if (!alreadyInPlace) {
+          container.insertBefore(el, insertBeforeNode);
           customHandOrder = Array.from(container.children).map((node) => node.dataset.cardId);
-          sfx.select();
         }
       });
 
       const finishPointer = (e) => {
         if (!dragState || e.pointerId !== dragState.pointerId) return;
         const wasDragging = dragState.dragging;
+        if (dragState.ghost) {
+          dragState.ghost.remove();
+        }
         dragState = null;
-        el.classList.remove('dragging');
+        el.classList.remove('dragging-source');
         try {
           el.releasePointerCapture(e.pointerId);
         } catch (_) {}
 
-        if (!wasDragging) {
+        if (wasDragging) {
+          sfx.select();
+        } else {
           if (selectedIds.has(card.id)) selectedIds.delete(card.id);
           else selectedIds.add(card.id);
           sfx.select();
