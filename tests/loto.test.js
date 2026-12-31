@@ -52,12 +52,12 @@ test('LotoEngine evaluateTicket detects waiting (4/5) and Kinh (5/5) rows accura
   assert.ok(winCheck.winningRows.includes(0));
 });
 
-test('LotoEngine generateUniqueTicket produces 20 distinct tickets with zero duplicate 5-number rows', () => {
+test('LotoEngine generateUniqueTicket produces 16 distinct tickets with zero duplicate 5-number rows', () => {
   const tickets = [];
   const allRowKeys = new Set();
   const allSigs = new Set();
 
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 16; i++) {
     const t = L.generateUniqueTicket(tickets);
     tickets.push(t);
     const sig = L.getTicketSignature(t.grid);
@@ -70,5 +70,5 @@ test('LotoEngine generateUniqueTicket produces 20 distinct tickets with zero dup
       allRowKeys.add(rk);
     }
   }
-  assert.equal(tickets.length, 20);
+  assert.equal(tickets.length, 16);
 });

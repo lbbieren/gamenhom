@@ -9,9 +9,10 @@ class LotoRoomManager {
   }
 
   _createDeckPool() {
+    // 16 authentic tickets = 8 color pairs (2 unique tickets per color)
     const pool = [];
-    for (let i = 0; i < 20; i++) {
-      const theme = L.TICKET_THEMES[i % L.TICKET_THEMES.length];
+    for (let i = 0; i < 16; i++) {
+      const theme = L.TICKET_THEMES[Math.floor(i / 2) % L.TICKET_THEMES.length];
       pool.push(L.generateUniqueTicket(pool, theme.id, i + 1));
     }
     return pool;
@@ -86,8 +87,8 @@ class LotoRoomManager {
       }
     }
 
-    if (room.players.length >= 20) {
-      return { ok: false, error: 'Phòng Lô Tô đã đủ 20 người.' };
+    if (room.players.length >= 16) {
+      return { ok: false, error: 'Phòng Lô Tô đã đủ 16 người (hết 16 tờ vé).' };
     }
 
     const pid = playerId || `lt_${Math.random().toString(36).slice(2, 10)}`;
@@ -394,8 +395,9 @@ class LotoRoomManager {
         const owner = room.players.find((p) => p.ticketSerial === t.serial);
         return {
           serial: t.serial,
-          themeBg: t.theme.bg,
-          themeAccent: t.theme.accent,
+          themeBg: t.theme.cell,
+          themeAccent: t.theme.text,
+          themeName: t.theme.name,
           ownerId: owner ? owner.id : null,
           ownerName: owner ? owner.name : null,
         };

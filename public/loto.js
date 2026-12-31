@@ -395,18 +395,26 @@
 
     const el = document.createElement('div');
     el.className = 'lt-ticket';
-    el.style.setProperty('--lt-bg', ticket.theme.bg);
-    el.style.setProperty('--lt-cell', ticket.theme.cell);
-    el.style.setProperty('--lt-accent', ticket.theme.accent);
+    el.style.setProperty('--lt-cell', ticket.theme.cell || '#f45549');
+    el.style.setProperty('--lt-text', ticket.theme.text || '#d9382c');
 
-    const hdr = document.createElement('div');
-    hdr.className = 'lt-ticket-header';
-    const serialStr = ticket.serial ? `#${String(ticket.serial).padStart(2, '0')} • ` : '';
-    hdr.textContent = `★ VÉ LÔ TÔ ${serialStr}${ticket.theme.name} ★`;
-    el.appendChild(hdr);
+    const serialNum = String(ticket.serial || 1).padStart(2, '0');
+    const blessing = ticket.theme.blessing || 'Phúc lộc đầy nhà';
 
-    // 3 visual blocks of 3x9 rows
+    // 3 visual blocks of 3x9 rows with authentic Vietnamese paper dividers between them
     for (let blockIdx = 0; blockIdx < 3; blockIdx++) {
+      if (blockIdx === 1) {
+        const divBrand = document.createElement('div');
+        divBrand.className = 'lt-divider-brand';
+        divBrand.innerHTML = `<strong>GAME NHÓM 🌊</strong><span>gamenhom.onrender.com</span>`;
+        el.appendChild(divBrand);
+      } else if (blockIdx === 2) {
+        const divBless = document.createElement('div');
+        divBless.className = 'lt-divider-blessing';
+        divBless.innerHTML = `<span class="lt-serial-box">${serialNum}</span><span class="lt-blessing-dots">✦✦✦</span><span class="lt-blessing-text">${escapeHtml(blessing)}</span><span class="lt-blessing-dots">✦✦✦</span>`;
+        el.appendChild(divBless);
+      }
+
       const block = document.createElement('div');
       block.className = 'lt-block';
       for (let r = blockIdx * 3; r < blockIdx * 3 + 3; r++) {

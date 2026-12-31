@@ -1947,13 +1947,14 @@ body.in-loto-mode {
 }
 .lt-ticket-deck {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
 .lt-deck-btn {
-  border: 2px solid var(--t-accent, #f59e0b);
-  background: var(--t-bg, #7f1d1d);
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  background: var(--t-bg, #f45549);
   color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   border-radius: 9px;
   padding: 6px 4px;
   font-size: 0.78rem;
@@ -1967,7 +1968,8 @@ body.in-loto-mode {
 }
 .lt-deck-btn:active:not(:disabled) { transform: scale(0.94); }
 .lt-deck-btn.mine {
-  box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255, 214, 122, 0.75);
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255, 214, 122, 0.85);
   transform: scale(1.04);
 }
 .lt-deck-btn.taken {
@@ -1976,13 +1978,13 @@ body.in-loto-mode {
   filter: grayscale(0.5);
 }
 .lt-deck-owner {
-  font-size: 0.6rem;
-  font-weight: 600;
+  font-size: 0.62rem;
+  font-weight: 700;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #fef08a;
+  color: #fff;
 }
 .lt-lobby-ticket-bar {
   display: flex;
@@ -1993,7 +1995,7 @@ body.in-loto-mode {
   margin-bottom: 10px;
 }
 
-/* Authentic Vertical Vietnamese Lô Tô Paper Ticket (auto-scales to fit mobile height!) */
+/* Authentic Real-Life Vietnamese Paper Lô Tô Ticket (white paper, floral borders, thin black grid, condensed tall numbers!) */
 .lt-ticket-wrap {
   width: 100%;
   max-width: 400px;
@@ -2008,78 +2010,148 @@ body.in-loto-mode {
   overflow: hidden;
 }
 .lt-ticket {
-  width: min(94vw, 350px);
-  background: var(--lt-bg, #7f1d1d);
-  border: 3px solid var(--lt-accent, #f59e0b);
-  border-radius: 12px;
-  padding: 5px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  width: min(94vw, 355px);
+  background: #fbfbf7;
+  border-radius: 6px;
+  padding: 6px 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  position: relative;
+  color: #222;
 }
-.lt-ticket-live .lt-ticket {
-  width: min(94vw, calc((100dvh - 215px) * 0.74), 365px);
-}
-.lt-ticket-header {
+/* Traditional floral/diamond side border strips matching real Vietnamese paper tickets */
+.lt-ticket::before,
+.lt-ticket::after {
+  content: '❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖\A❖';
+  white-space: pre;
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 12px;
+  font-size: 9px;
+  line-height: 1.65;
+  color: var(--lt-cell, #f45549);
+  opacity: 0.72;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
   text-align: center;
-  font-size: 0.72rem;
+}
+.lt-ticket::before { left: 1px; }
+.lt-ticket::after { right: 1px; }
+
+.lt-ticket-live .lt-ticket {
+  width: min(94vw, calc((100dvh - 210px) * 0.73), 365px);
+}
+.lt-divider-brand,
+.lt-divider-blessing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 2px;
+  font-size: 0.62rem;
+  line-height: 1.1;
+  color: #222;
+}
+.lt-divider-brand strong {
   font-weight: 900;
-  letter-spacing: 2px;
-  color: #fef08a;
-  text-transform: uppercase;
-  padding: 1px 0 2px;
+  letter-spacing: 0.5px;
+  font-size: 0.64rem;
+}
+.lt-divider-brand span {
+  font-weight: 600;
+  color: #333;
+  font-size: 0.58rem;
+}
+.lt-divider-blessing {
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--lt-text, #d9382c);
+}
+.lt-serial-box {
+  border: 1px solid #333;
+  color: #222;
+  font-size: 0.58rem;
+  font-weight: 800;
+  padding: 0 4px;
+  line-height: 1.25;
+  background: #fff;
+  flex-shrink: 0;
+}
+.lt-blessing-text {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 0.72rem;
+  color: var(--lt-text, #d9382c);
+  white-space: nowrap;
+}
+.lt-blessing-dots {
+  font-size: 0.56rem;
+  letter-spacing: 1px;
+  color: var(--lt-cell, #f45549);
+  overflow: hidden;
+  white-space: nowrap;
 }
 .lt-block {
   display: grid;
   grid-template-columns: repeat(9, 1fr);
-  gap: 2px;
-  background: rgba(0, 0, 0, 0.42);
-  padding: 2px;
-  border-radius: 5px;
-  flex: 1;
+  border-top: 1.5px solid #262626;
+  border-left: 1.5px solid #262626;
+  background: #fff;
 }
 .lt-row-wrap {
   display: contents;
 }
 .lt-cell {
-  aspect-ratio: 0.72 / 1;
-  border-radius: 3px;
+  aspect-ratio: 0.68 / 1;
+  border-right: 1px solid #262626;
+  border-bottom: 1px solid #262626;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 900;
-  font-size: clamp(0.76rem, 3.8vw, 1.08rem);
   position: relative;
   user-select: none;
+  overflow: hidden;
 }
 .lt-cell.blank {
-  background: var(--lt-cell, #991b1b);
-  opacity: 0.78;
+  background: var(--lt-cell, #f45549);
 }
 .lt-cell.num {
-  background: #fffbeb;
-  color: #1c1917;
+  background: #ffffff;
+  color: #1f1f1f;
   cursor: pointer;
-  transition: transform 0.1s ease;
 }
-.lt-cell.num:active { transform: scale(0.92); }
-.lt-cell.num.row-waiting { box-shadow: inset 0 0 0 2px #f59e0b; }
-.lt-cell.num.row-win { background: #bbf7d0; box-shadow: inset 0 0 0 2px #16a34a; }
+.lt-cell.num span {
+  font-family: 'Arial Narrow', 'Roboto Condensed', 'Segoe UI', sans-serif;
+  font-weight: 800;
+  font-size: clamp(0.88rem, 4.4vw, 1.28rem);
+  letter-spacing: -0.8px;
+  transform: scaleY(1.24) scaleX(0.84);
+  line-height: 1;
+  display: inline-block;
+}
+.lt-cell.num:active { background: #fef3c7; }
+.lt-cell.num.row-waiting { box-shadow: inset 0 0 0 2px #f59e0b; background: #fffbeb; }
+.lt-cell.num.row-win { background: #dcfce7; box-shadow: inset 0 0 0 2px #16a34a; }
 .lt-cell.num.marked::after {
   content: '';
   position: absolute;
   width: 82%;
   aspect-ratio: 1 / 1;
   border-radius: 50%;
-  background: rgba(220, 38, 38, 0.8);
+  background: rgba(220, 38, 38, 0.78);
   border: 2px solid #fef08a;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   pointer-events: none;
 }
 .lt-cell.num.marked span {
   position: relative;
   z-index: 2;
-  color: #fff;
+  color: #ffffff;
 }
 .lt-spectator-box {
   width: 100%;

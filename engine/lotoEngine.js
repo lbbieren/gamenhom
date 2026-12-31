@@ -16,13 +16,16 @@
     root.LotoEngine = factory();
   }
 })(typeof self !== 'undefined' ? self : this, function () {
+  // Authentic 8 color pairs (16 real Vietnamese Lô Tô tickets) matching the reference set
   const TICKET_THEMES = [
-    { id: 'red', name: 'Đỏ Tết', bg: '#7f1d1d', cell: '#991b1b', accent: '#f59e0b' },
-    { id: 'blue', name: 'Xanh Biển', bg: '#0c4a6e', cell: '#0369a1', accent: '#38bdf8' },
-    { id: 'green', name: 'Xanh Lá', bg: '#14532d', cell: '#166534', accent: '#4ade80' },
-    { id: 'purple', name: 'Tím Huế', bg: '#4c1d95', cell: '#5b21b6', accent: '#c084fc' },
-    { id: 'orange', name: 'Cam Vàng', bg: '#7c2d12', cell: '#9a3412', accent: '#fb923c' },
-    { id: 'pink', name: 'Hồng Sen', bg: '#831843', cell: '#9d174d', accent: '#f472b6' },
+    { id: 'red', name: 'Đỏ San Hô', cell: '#f45549', text: '#d9382c', blessing: 'Phúc lộc đầy nhà' },
+    { id: 'orange', name: 'Cam Tươi', cell: '#fb8037', text: '#e06319', blessing: 'Mã đáo thành công' },
+    { id: 'yellow', name: 'Vàng Mai', cell: '#f3d33b', text: '#c59d09', blessing: 'Mã đáo thành công' },
+    { id: 'lime', name: 'Xanh Cốm', cell: '#a3c838', text: '#7aa014', blessing: 'Phúc lộc đầy nhà' },
+    { id: 'green', name: 'Xanh Lá', cell: '#6ec067', text: '#3e9637', blessing: 'An khang thịnh vượng' },
+    { id: 'blue', name: 'Xanh Biển', cell: '#0696d7', text: '#0275b0', blessing: 'An khang thịnh vượng' },
+    { id: 'purple', name: 'Tím Huế', cell: '#9c51c6', text: '#7b32a8', blessing: 'Tấn tài tấn lộc' },
+    { id: 'pink', name: 'Hồng Sen', cell: '#f866a3', text: '#d63e7d', blessing: 'Tấn bình an' },
   ];
 
   let nodeCrypto = null;
