@@ -227,6 +227,12 @@
   } else if (urlGame === 'wheel') {
     selectedGame = 'wheel';
     currentPreRoomView = 'WHEEL';
+  } else if (urlGame === 'covua') {
+    selectedGame = 'covua';
+    currentPreRoomView = 'COVUA';
+  } else if (urlGame === 'masoi') {
+    selectedGame = 'masoi';
+    currentPreRoomView = 'MASOI';
   } else if (urlRoom) {
     inputRoomCode.value = urlRoom.replace(/\D/g, '').slice(0, 6);
     currentPreRoomView = 'ENTRY';
@@ -275,6 +281,8 @@
     loto: 'Lô Tô',
     cotuong: 'Cờ Tướng',
     wheel: 'Vòng Quay',
+    covua: 'Cờ Vua',
+    masoi: 'Ma Sói',
   };
 
   function resetHubSelection() {
@@ -311,6 +319,18 @@
       currentPreRoomView = 'WHEEL';
       render();
       if (window.WheelApp) window.WheelApp.open();
+      return;
+    }
+    if (g === 'covua') {
+      currentPreRoomView = 'COVUA';
+      render();
+      if (window.CoVuaApp) window.CoVuaApp.openEntry();
+      return;
+    }
+    if (g === 'masoi') {
+      currentPreRoomView = 'MASOI';
+      render();
+      if (window.MaSoiApp) window.MaSoiApp.openEntry();
       return;
     }
     currentPreRoomView = 'ENTRY';
@@ -367,7 +387,7 @@
 
   function updateFullscreenButtons() {
     const isFs = Boolean(document.fullscreenElement);
-    ['btnFullscreen', 'btnCaroFullscreen', 'btnXdFullscreen', 'btnLtFullscreen', 'btnCtFullscreen', 'btnWhFullscreen'].forEach((id) => {
+    ['btnFullscreen', 'btnCaroFullscreen', 'btnXdFullscreen', 'btnLtFullscreen', 'btnCtFullscreen', 'btnWhFullscreen', 'btnCvFullscreen', 'btnMsFullscreen'].forEach((id) => {
       const btn = $(id);
       if (!btn) return;
       btn.textContent = isFs ? '↩ Thu nhỏ' : '⛶';
@@ -457,6 +477,10 @@
       if (ctSound) ctSound.textContent = soundEnabled ? '🔊' : '🔇';
       const whSound = $('btnWhSound');
       if (whSound) whSound.textContent = soundEnabled ? '🔊' : '🔇';
+      const cvSound = $('btnCvSound');
+      if (cvSound) cvSound.textContent = soundEnabled ? '🔊' : '🔇';
+      const msSound = $('btnMsSound');
+      if (msSound) msSound.textContent = soundEnabled ? '🔊' : '🔇';
       return soundEnabled;
     },
     returnToHub: () => {

@@ -7,6 +7,8 @@ const { CaroRoomManager } = require('./caroRoomManager');
 const { XiDachRoomManager } = require('./xiDachRoomManager');
 const { LotoRoomManager } = require('./lotoRoomManager');
 const { CoTuongRoomManager } = require('./coTuongRoomManager');
+const { CoVuaRoomManager } = require('./coVuaRoomManager');
+const { MaSoiRoomManager } = require('./maSoiRoomManager');
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -31,6 +33,8 @@ app.get('/api/health', (_req, res) => {
     xiDachRooms: xiDachRoomManager.rooms.size,
     lotoRooms: lotoRoomManager.rooms.size,
     coTuongRooms: coTuongRoomManager.rooms.size,
+    coVuaRooms: coVuaRoomManager.rooms.size,
+    maSoiRooms: maSoiRoomManager.rooms.size,
   });
 });
 
@@ -39,6 +43,8 @@ const caroRoomManager = new CaroRoomManager(io);
 const xiDachRoomManager = new XiDachRoomManager(io);
 const lotoRoomManager = new LotoRoomManager(io);
 const coTuongRoomManager = new CoTuongRoomManager(io);
+const coVuaRoomManager = new CoVuaRoomManager(io);
+const maSoiRoomManager = new MaSoiRoomManager(io);
 
 io.on('connection', (socket) => {
   socket.on('create_room', (payload, cb) => {
@@ -296,12 +302,42 @@ io.on('connection', (socket) => {
     if (typeof cb === 'function') cb(res);
   });
 
+  // --- Cờ Vua Online events ---
+  socket.on('cv_create_room', (payload, cb) => { const r = coVuaRoomManager.createRoom(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_join_room', (payload, cb) => { const r = coVuaRoomManager.joinRoom(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_leave_room', () => { coVuaRoomManager.leaveRoom(socket, true); });
+  socket.on('cv_add_bot', (_p, cb) => { const r = coVuaRoomManager.addBot(socket); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_remove_player', (payload, cb) => { const r = coVuaRoomManager.removePlayer(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_update_settings', (payload, cb) => { const r = coVuaRoomManager.updateSettings(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_start_game', (_p, cb) => { const r = coVuaRoomManager.startGame(socket); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_rematch', (_p, cb) => { const r = coVuaRoomManager.rematch(socket); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_return_lobby', (_p, cb) => { const r = coVuaRoomManager.returnToLobby(socket); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_move', (payload, cb) => { const r = coVuaRoomManager.makeMove(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_undo', (_p, cb) => { const r = coVuaRoomManager.undoMove(socket); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_offer_draw', (_p, cb) => { const r = coVuaRoomManager.offerDraw(socket); if (typeof cb === 'function') cb(r); });
+  socket.on('cv_surrender', (_p, cb) => { const r = coVuaRoomManager.surrender(socket); if (typeof cb === 'function') cb(r); });
+
+  // --- Ma Sói Online events ---
+  socket.on('ms_create_room', (payload, cb) => { const r = maSoiRoomManager.createRoom(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+  socket.on('ms_join_room', (payload, cb) => { const r = maSoiRoomManager.joinRoom(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+  socket.on('ms_leave_room', () => { maSoiRoomManager.leaveRoom(socket, true); });
+  socket.on('ms_add_bot', (_p, cb) => { const r = maSoiRoomManager.addBot(socket); if (typeof cb === 'function') cb(r); });
+  socket.on('ms_remove_player', (payload, cb) => { const r = maSoiRoomManager.removePlayer(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+  socket.on('ms_update_settings', (payload, cb) => { const r = maSoiRoomManager.updateSettings(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+  socket.on('ms_start_game', (_p, cb) => { const r = maSoiRoomManager.startGame(socket); if (typeof cb === 'function') cb(r); });
+  socket.on('ms_return_lobby', (_p, cb) => { const r = maSoiRoomManager.returnToLobby(socket); if (typeof cb === 'function') cb(r); });
+  socket.on('ms_night_action', (payload, cb) => { const r = maSoiRoomManager.nightAction(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+  socket.on('ms_skip_vote', (_p, cb) => { const r = maSoiRoomManager.skipToVote(socket); if (typeof cb === 'function') cb(r); });
+  socket.on('ms_day_vote', (payload, cb) => { const r = maSoiRoomManager.dayVote(socket, payload || {}); if (typeof cb === 'function') cb(r); });
+
   socket.on('disconnect', () => {
     roomManager.leaveRoom(socket);
     caroRoomManager.leaveRoom(socket);
     xiDachRoomManager.leaveRoom(socket);
     lotoRoomManager.leaveRoom(socket);
     coTuongRoomManager.leaveRoom(socket);
+    coVuaRoomManager.leaveRoom(socket);
+    maSoiRoomManager.leaveRoom(socket);
   });
 });
 
