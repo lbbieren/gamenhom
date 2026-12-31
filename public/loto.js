@@ -140,8 +140,10 @@
   });
 
   $('btnLtReroll').addEventListener('click', () => {
-    const themeId = ltState?.myTicket?.theme?.id;
-    socket.emit('lt_reroll_ticket', { themeId }, () => Hub.sfx.deal());
+    socket.emit('lt_reroll_ticket', {}, (res) => {
+      if (res && !res.ok) Hub.showToast(res.error);
+      else Hub.sfx.deal();
+    });
   });
 
   $('btnLtReady').addEventListener('click', () => {
@@ -255,18 +257,30 @@
     const isHost = ltState.hostId === ltState.viewerId;
     $('ltLobbyCode').textContent = ltState.code;
 
-    // Color theme picker
-    const picker = $('ltThemePicker');
-    picker.innerHTML = '';
-    const activeThemeId = ltState.myTicket?.theme?.id || 'red';
-    L.TICKET_THEMES.forEach((t) => {
+    // 20-ticket numbered deck picker (#01 -> #20)
+    const deckEl = $('ltTicketDeck');
+    deckEl.innerHTML = '';
+    (ltState.ticketDeck || []).forEach((item) => {
+      const isMine = item.ownerId === ltState.viewerId;
+      const isTakenByOther = Boolean(item.ownerId && !isMine);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `lt-theme-dot ${t.id === activeThemeId ? 'active' : ''}`;
-      btn.style.background = t.bg;
-      btn.title = t.name;
-      btn.onclick = () => socket.emit('lt_reroll_ticket', { themeId: t.id });
-      picker.appendChild(btn);
+      btn.className = `lt-deck-btn ${isMine ? 'mine' : ''} ${isTakenByOther ? 'taken' : ''}`;
+      btn.style.setProperty('--t-bg', item.themeBg);
+      btn.style.setProperty('--t-accent', item.themeAccent);
+      btn.disabled = isTakenByOther;
+      const numLabel = `#${String(item.serial).padStart(2, '0')}`;
+      const sub = isMine ? 'Bạn' : isTakenByOther ? `🔒 ${item.ownerName}` : 'Trống';
+      btn.innerHTML = `<span>${numLabel}</span><span class="lt-deck-owner">${escapeHtml(sub)}</span>`;
+      if (!isTakenByOther) {
+        btn.addEventListener('click', () => {
+          socket.emit('lt_pick_ticket', { serial: item.serial }, (res) => {
+            if (res && !res.ok) Hub.showToast(res.error);
+            else Hub.sfx.select();
+          });
+        });
+      }
+      deckEl.appendChild(btn);
     });
 
     const readyBtn = $('btnLtReady');

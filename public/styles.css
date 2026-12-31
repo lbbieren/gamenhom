@@ -1936,25 +1936,64 @@ body.in-loto-mode {
   border-color: #34d399;
   color: #a7f3d0;
 }
+.lt-deck-section {
+  margin-bottom: 10px;
+}
+.lt-deck-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+.lt-ticket-deck {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.lt-deck-btn {
+  border: 2px solid var(--t-accent, #f59e0b);
+  background: var(--t-bg, #7f1d1d);
+  color: #fff;
+  border-radius: 9px;
+  padding: 6px 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+.lt-deck-btn:active:not(:disabled) { transform: scale(0.94); }
+.lt-deck-btn.mine {
+  box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255, 214, 122, 0.75);
+  transform: scale(1.04);
+}
+.lt-deck-btn.taken {
+  opacity: 0.38;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+.lt-deck-owner {
+  font-size: 0.6rem;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fef08a;
+}
 .lt-lobby-ticket-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
 }
-.lt-theme-picker { display: flex; gap: 6px; flex-wrap: wrap; }
-.lt-theme-dot {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  cursor: pointer;
-}
-.lt-theme-dot.active { border-color: #fff; box-shadow: 0 0 0 2px var(--gold-bright); transform: scale(1.1); }
 
-/* Authentic Vertical Vietnamese Lô Tô Paper Ticket (tall rectangular cells!) */
+/* Authentic Vertical Vietnamese Lô Tô Paper Ticket (auto-scales to fit mobile height!) */
 .lt-ticket-wrap {
   width: 100%;
   max-width: 400px;
@@ -1966,11 +2005,10 @@ body.in-loto-mode {
   flex: 1;
   min-height: 0;
   align-items: center;
+  overflow: hidden;
 }
 .lt-ticket {
-  width: 100%;
-  max-width: 375px;
-  max-height: 100%;
+  width: min(94vw, 350px);
   background: var(--lt-bg, #7f1d1d);
   border: 3px solid var(--lt-accent, #f59e0b);
   border-radius: 12px;
@@ -1978,7 +2016,10 @@ body.in-loto-mode {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
+}
+.lt-ticket-live .lt-ticket {
+  width: min(94vw, calc((100dvh - 215px) * 0.74), 365px);
 }
 .lt-ticket-header {
   text-align: center;

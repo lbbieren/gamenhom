@@ -8,10 +8,20 @@ class LotoRoomManager {
     this.socketToRoom = new Map();
   }
 
+  _createDeckPool() {
+    const pool = [];
+    for (let i = 0; i < 20; i++) {
+      const theme = L.TICKET_THEMES[i % L.TICKET_THEMES.length];
+      pool.push(L.generateUniqueTicket(pool, theme.id, i + 1));
+    }
+    return pool;
+  }
+
   createRoom(socket, { name, playerId }) {
     const cleanName = sanitizeName(name);
     const code = generateRoomCode(this.rooms);
     const pid = playerId || `lt_${Math.random().toString(36).slice(2, 10)}`;
+    const ticketPool = this._createDeckPool();
 
     const room = {
       code,
@@ -19,6 +29,7 @@ class LotoRoomManager {
       status: 'LOBBY', // LOBBY | PLAYING | FINISHED
       roundNumber: 0,
       autoDrawIntervalSec: 0, // 0 = manual, 3 or 5 = auto draw
+      ticketPool,
       players: [
         {
           id: pid,
@@ -28,7 +39,8 @@ class LotoRoomManager {
           wins: 0,
           isReady: false,
           isSpectator: false,
-          ticket: L.generateUniqueTicket([], null, 1),
+          ticketSerial: 1,
+          ticket: ticketPool[0],
         },
       ],
       game: null,
@@ -40,6 +52,15 @@ class LotoRoomManager {
     this._bind(socket, code, pid);
     this._broadcast(room);
     return { ok: true, roomCode: code, playerId: pid };
+  }
+
+  _firstFreeTicket(room, excludePlayerId = null) {
+    const taken = new Set(
+      room.players
+        .filter((p) => p.id !== excludePlayerId && p.ticketSerial)
+        .map((p) => p.ticketSerial)
+    );
+    return room.ticketPool.find((t) => !taken.has(t.serial)) || room.ticketPool[0];
   }
 
   joinRoom(socket, { roomCode, name, playerId }) {
@@ -71,7 +92,7 @@ class LotoRoomManager {
 
     const pid = playerId || `lt_${Math.random().toString(36).slice(2, 10)}`;
     const joinMidGame = room.status === 'PLAYING';
-    const existingTickets = room.players.map((p) => p.ticket);
+    const freeTicket = this._firstFreeTicket(room);
     room.players.push({
       id: pid,
       socketId: socket.id,
@@ -80,7 +101,8 @@ class LotoRoomManager {
       wins: 0,
       isReady: false,
       isSpectator: joinMidGame,
-      ticket: L.generateUniqueTicket(existingTickets),
+      ticketSerial: freeTicket.serial,
+      ticket: freeTicket,
     });
     this._bind(socket, code, pid);
     this._broadcast(room);
@@ -130,7 +152,33 @@ class LotoRoomManager {
     }
   }
 
-  rerollTicket(socket, { themeId } = {}) {
+  pickTicket(socket, { serial }) {
+    const mapping = this.socketToRoom.get(socket.id);
+    if (!mapping) return { ok: false, error: 'Bạn chưa ở trong phòng.' };
+    const room = this.rooms.get(mapping.roomCode);
+    if (!room || room.status === 'PLAYING') {
+      return { ok: false, error: 'Chỉ chọn vé khi đang ở phòng chờ.' };
+    }
+    const player = room.players.find((p) => p.id === mapping.playerId);
+    if (!player) return { ok: false };
+
+    const targetSerial = Number(serial);
+    const ticket = room.ticketPool.find((t) => t.serial === targetSerial);
+    if (!ticket) return { ok: false, error: 'Không tìm thấy tờ vé này.' };
+
+    const takenBy = room.players.find((p) => p.id !== player.id && p.ticketSerial === targetSerial);
+    if (takenBy) {
+      return { ok: false, error: `Tờ #${String(targetSerial).padStart(2, '0')} đã có ${takenBy.name} chọn rồi!` };
+    }
+
+    player.ticketSerial = ticket.serial;
+    player.ticket = ticket;
+    player.isReady = false;
+    this._broadcast(room);
+    return { ok: true, serial: ticket.serial };
+  }
+
+  rerollTicket(socket) {
     const mapping = this.socketToRoom.get(socket.id);
     if (!mapping) return { ok: false, error: 'Bạn chưa ở trong phòng.' };
     const room = this.rooms.get(mapping.roomCode);
@@ -139,11 +187,17 @@ class LotoRoomManager {
     }
     const player = room.players.find((p) => p.id === mapping.playerId);
     if (!player) return { ok: false };
-    const otherTickets = room.players.filter((p) => p.id !== player.id).map((p) => p.ticket);
-    player.ticket = L.generateUniqueTicket(otherTickets, themeId, player.ticket?.serial);
+
+    const taken = new Set(room.players.filter((p) => p.id !== player.id).map((p) => p.ticketSerial));
+    const freeList = room.ticketPool.filter((t) => !taken.has(t.serial) && t.serial !== player.ticketSerial);
+    if (freeList.length === 0) return { ok: false, error: 'Không còn tờ vé trống khác.' };
+
+    const picked = freeList[Math.floor(Math.random() * freeList.length)];
+    player.ticketSerial = picked.serial;
+    player.ticket = picked;
     player.isReady = false;
     this._broadcast(room);
-    return { ok: true };
+    return { ok: true, serial: picked.serial };
   }
 
   toggleReady(socket) {
@@ -169,13 +223,18 @@ class LotoRoomManager {
     room.roundNumber += 1;
     room.status = 'PLAYING';
 
-    // Promote all spectators into active players; anyone not Ready gets a fresh unique random ticket!
-    const keptTickets = room.players.filter((p) => p.isReady && !p.isSpectator).map((p) => p.ticket);
+    // Promote all spectators into active players; anyone not Ready gets a random free ticket from the pool!
+    const takenSerials = new Set(
+      room.players.filter((p) => p.isReady && !p.isSpectator).map((p) => p.ticketSerial)
+    );
     for (const p of room.players) {
       p.isSpectator = false;
       if (!p.isReady) {
-        p.ticket = L.generateUniqueTicket(keptTickets, null, p.ticket?.serial);
-        keptTickets.push(p.ticket);
+        const free = room.ticketPool.filter((t) => !takenSerials.has(t.serial));
+        const chosen = free[Math.floor(Math.random() * free.length)] || room.ticketPool[0];
+        p.ticketSerial = chosen.serial;
+        p.ticket = chosen;
+        takenSerials.add(chosen.serial);
         p.isReady = true;
       }
     }
@@ -202,12 +261,13 @@ class LotoRoomManager {
     this._clearTimers(room);
     room.status = 'LOBBY';
     room.game = null;
-    const freshTickets = [];
-    for (const p of room.players) {
+    room.ticketPool = this._createDeckPool();
+    for (let i = 0; i < room.players.length; i++) {
+      const p = room.players[i];
       p.isSpectator = false;
       p.isReady = false;
-      p.ticket = L.generateUniqueTicket(freshTickets, p.ticket?.theme?.id, p.ticket?.serial);
-      freshTickets.push(p.ticket);
+      p.ticketSerial = room.ticketPool[i].serial;
+      p.ticket = room.ticketPool[i];
     }
     this._broadcast(room);
     return { ok: true };
@@ -330,6 +390,16 @@ class LotoRoomManager {
       myReady: Boolean(me?.isReady),
       myTicket: me ? me.ticket : null,
       myEval: me && !me.isSpectator ? myEval : { hasKinh: false, winningRows: [], waitingRows: [] },
+      ticketDeck: room.ticketPool.map((t) => {
+        const owner = room.players.find((p) => p.ticketSerial === t.serial);
+        return {
+          serial: t.serial,
+          themeBg: t.theme.bg,
+          themeAccent: t.theme.accent,
+          ownerId: owner ? owner.id : null,
+          ownerName: owner ? owner.name : null,
+        };
+      }),
       players: room.players.map((p) => {
         const ev = p.isSpectator
           ? { hasKinh: false, winningRows: [], waitingRows: [] }

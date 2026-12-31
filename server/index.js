@@ -207,6 +207,10 @@ io.on('connection', (socket) => {
   socket.on('lt_leave_room', () => {
     lotoRoomManager.leaveRoom(socket, true);
   });
+  socket.on('lt_pick_ticket', (payload, cb) => {
+    const res = lotoRoomManager.pickTicket(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
   socket.on('lt_reroll_ticket', (payload, cb) => {
     const res = lotoRoomManager.rerollTicket(socket, payload || {});
     if (typeof cb === 'function') cb(res);
