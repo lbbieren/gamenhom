@@ -3,7 +3,7 @@ const { generateRoomCode, sanitizeName } = require('./utils');
 
 const DEFAULT_CT_SETTINGS = {
   turnSeconds: 60, // 30 | 60 | 120 | 0 (unlimited)
-  allowUndo: true,
+  allowUndo: false,
 };
 
 function sanitizeCtSettings(input = {}, base = DEFAULT_CT_SETTINGS) {

@@ -258,7 +258,8 @@
     return Boolean(ctState && !ctState.isSpectator && ctState.viewerSide === 'b');
   }
 
-  ctBoardGrid.addEventListener('click', (e) => {
+  ctBoardGrid.addEventListener('pointerdown', (e) => {
+    if (e.button && e.button !== 0) return;
     if (!ctState || ctState.status !== 'PLAYING' || !ctState.game || ctState.isSpectator) return;
     if (ctState.game.turnPlayerId !== ctState.viewerId) return;
 
@@ -513,19 +514,31 @@
         const isSelected = Boolean(selectedCell && selectedCell.r === r && selectedCell.c === c);
         const isCheckedKing = Boolean(piece && piece[1] === 'K' && g.inCheckSide === piece[0]);
 
-        cell.className = 'ct-cell';
-        if (isLastFrom) cell.classList.add('last-from');
-        if (isLastTo) cell.classList.add('last-to');
-        if (isCaptureTarget) cell.classList.add('can-capture');
+        cell.classList.toggle('last-from', isLastFrom);
+        cell.classList.toggle('last-to', isLastTo);
+        cell.classList.toggle('can-capture', isCaptureTarget);
+
+        // Diff-update inner DOM ONLY when piece or dot state actually changes (zero flicker, 60fps!)
+        const contentKey = piece ? `P:${piece}` : isTarget ? 'D' : 'E';
+        if (cell.dataset.ck !== contentKey) {
+          cell.dataset.ck = contentKey;
+          if (piece) {
+            const info = CT.PIECE_LABELS[piece];
+            const sideCls = piece[0] === 'r' ? 'red' : 'black';
+            cell.innerHTML = `<div class="ct-piece ${sideCls}">${info ? info.han : ''}</div>`;
+          } else if (isTarget) {
+            cell.innerHTML = '<div class="ct-move-dot"></div>';
+          } else {
+            cell.innerHTML = '';
+          }
+        }
 
         if (piece) {
-          const info = CT.PIECE_LABELS[piece];
-          const sideCls = piece[0] === 'r' ? 'red' : 'black';
-          cell.innerHTML = `<div class="ct-piece ${sideCls}${isSelected ? ' selected' : ''}${isCheckedKing ? ' in-check' : ''}">${info ? info.han : ''}</div>`;
-        } else if (isTarget) {
-          cell.innerHTML = '<div class="ct-move-dot"></div>';
-        } else {
-          cell.innerHTML = '';
+          const pieceEl = cell.firstElementChild;
+          if (pieceEl) {
+            pieceEl.classList.toggle('selected', isSelected);
+            pieceEl.classList.toggle('in-check', isCheckedKing);
+          }
         }
       }
     }

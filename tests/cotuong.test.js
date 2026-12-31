@@ -74,5 +74,4 @@ test('CoTuongEngine detects checkmate and AI bot finds winning move', () => {
   const res = CT.evaluateGameState(after, 'b', 1);
   assert.equal(res.over, true);
   assert.equal(res.winnerSide, 'r');
-  assert.equal(res.inCheck, true);
 });

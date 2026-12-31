@@ -8,6 +8,9 @@
   <link rel="icon" type="image/png" href="/favicon.png?v=3" />
   <link rel="apple-touch-icon" href="/logo.png?v=3" />
   <link rel="manifest" href="/manifest.json?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -773,8 +776,8 @@
             </select>
           </div>
           <label class="check-row" style="margin-bottom:10px">
-            <input type="checkbox" id="ctCreateAllowUndo" checked />
-            <span>Cho phép Đi lại (Giao hữu)</span>
+            <input type="checkbox" id="ctCreateAllowUndo" />
+            <span>Cho phép Đi lại (Mặc định: Tắt)</span>
           </label>
           <button id="btnCtCreate" class="btn btn-gold btn-full">Tạo phòng & Lấy mã</button>
         </section>
@@ -842,11 +845,24 @@
     <div class="ct-board-wrap">
       <div class="ct-board-frame">
         <svg class="ct-board-svg" viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true">
-          <!-- Outer double frame -->
-          <rect x="4.2" y="4.2" width="81.6" height="91.6" fill="none" stroke="#4a2b13" stroke-width="0.9" />
-          <rect x="5" y="5" width="80" height="90" fill="none" stroke="#4a2b13" stroke-width="0.45" />
+          <defs>
+            <linearGradient id="ctWoodGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f2d29b" />
+              <stop offset="50%" stop-color="#e4b976" />
+              <stop offset="100%" stop-color="#d49e54" />
+            </linearGradient>
+            <pattern id="ctWoodGrain" width="90" height="8" patternUnits="userSpaceOnUse">
+              <path d="M0 2 Q22 1.2 45 2.2 T90 2 M0 6 Q25 6.8 50 5.7 T90 6.1" fill="none" stroke="#8a5624" stroke-width="0.22" opacity="0.16" />
+            </pattern>
+          </defs>
+          <!-- Warm wood surface + subtle fiber grain -->
+          <rect x="0" y="0" width="90" height="100" fill="url(#ctWoodGrad)" />
+          <rect x="0" y="0" width="90" height="100" fill="url(#ctWoodGrain)" />
+          <!-- Outer double traditional border -->
+          <rect x="3.8" y="3.8" width="82.4" height="92.4" fill="none" stroke="#47240d" stroke-width="0.95" />
+          <rect x="5" y="5" width="80" height="90" fill="none" stroke="#47240d" stroke-width="0.48" />
           <!-- 10 horizontal lines -->
-          <g stroke="#4a2b13" stroke-width="0.38">
+          <g stroke="#47240d" stroke-width="0.38">
             <line x1="5" y1="5" x2="85" y2="5" />
             <line x1="5" y1="15" x2="85" y2="15" />
             <line x1="5" y1="25" x2="85" y2="25" />
@@ -859,7 +875,7 @@
             <line x1="5" y1="95" x2="85" y2="95" />
           </g>
           <!-- 9 vertical lines (top & bottom halves separated by river) -->
-          <g stroke="#4a2b13" stroke-width="0.38">
+          <g stroke="#47240d" stroke-width="0.38">
             <line x1="5" y1="5" x2="5" y2="95" />
             <line x1="85" y1="5" x2="85" y2="95" />
             <line x1="15" y1="5" x2="15" y2="45" /><line x1="15" y1="55" x2="15" y2="95" />
@@ -871,15 +887,36 @@
             <line x1="75" y1="5" x2="75" y2="45" /><line x1="75" y1="55" x2="75" y2="95" />
           </g>
           <!-- Palace diagonals -->
-          <g stroke="#4a2b13" stroke-width="0.38">
+          <g stroke="#47240d" stroke-width="0.38">
             <line x1="35" y1="5" x2="55" y2="25" />
             <line x1="55" y1="5" x2="35" y2="25" />
             <line x1="35" y1="75" x2="55" y2="95" />
             <line x1="55" y1="75" x2="35" y2="95" />
           </g>
+          <!-- Classic Xiangqi Cannon & Pawn Star Markers (dấu hoa thị) -->
+          <g fill="none" stroke="#47240d" stroke-width="0.4">
+            <!-- Black Cannons (15,25) & (75,25) -->
+            <path d="M13.2 24.1h1v-1 M16.8 24.1h-1v-1 M13.2 25.9h1v1 M16.8 25.9h-1v1" />
+            <path d="M73.2 24.1h1v-1 M76.8 24.1h-1v-1 M73.2 25.9h1v1 M76.8 25.9h-1v1" />
+            <!-- Red Cannons (15,75) & (75,75) -->
+            <path d="M13.2 74.1h1v-1 M16.8 74.1h-1v-1 M13.2 75.9h1v1 M16.8 75.9h-1v1" />
+            <path d="M73.2 74.1h1v-1 M76.8 74.1h-1v-1 M73.2 75.9h1v1 M76.8 75.9h-1v1" />
+            <!-- Black Pawns (5,35), (25,35), (45,35), (65,35), (85,35) -->
+            <path d="M6.8 34.1h-1v-1 M6.8 35.9h-1v1" />
+            <path d="M23.2 34.1h1v-1 M26.8 34.1h-1v-1 M23.2 35.9h1v1 M26.8 35.9h-1v1" />
+            <path d="M43.2 34.1h1v-1 M46.8 34.1h-1v-1 M43.2 35.9h1v1 M46.8 35.9h-1v1" />
+            <path d="M63.2 34.1h1v-1 M66.8 34.1h-1v-1 M63.2 35.9h1v1 M66.8 35.9h-1v1" />
+            <path d="M83.2 34.1h1v-1 M83.2 35.9h1v1" />
+            <!-- Red Pawns (5,65), (25,65), (45,65), (65,65), (85,65) -->
+            <path d="M6.8 64.1h-1v-1 M6.8 65.9h-1v1" />
+            <path d="M23.2 64.1h1v-1 M26.8 64.1h-1v-1 M23.2 65.9h1v1 M26.8 65.9h-1v1" />
+            <path d="M43.2 64.1h1v-1 M46.8 64.1h-1v-1 M43.2 65.9h1v1 M46.8 65.9h-1v1" />
+            <path d="M63.2 64.1h1v-1 M66.8 64.1h-1v-1 M63.2 65.9h1v1 M66.8 65.9h-1v1" />
+            <path d="M83.2 64.1h1v-1 M83.2 65.9h1v1" />
+          </g>
           <!-- River calligraphy -->
-          <text x="25" y="51.8" text-anchor="middle" font-size="5.6" font-weight="700" fill="#5c3618" opacity="0.82" font-family="serif">楚 河</text>
-          <text x="65" y="51.8" text-anchor="middle" font-size="5.6" font-weight="700" fill="#5c3618" opacity="0.82" font-family="serif">漢 界</text>
+          <text x="25" y="52" text-anchor="middle" font-size="5.6" font-weight="900" fill="#593013" opacity="0.78" font-family="'Noto Serif SC', 'KaiTi', serif">楚 河</text>
+          <text x="65" y="52" text-anchor="middle" font-size="5.6" font-weight="900" fill="#593013" opacity="0.78" font-family="'Noto Serif SC', 'KaiTi', serif">漢 界</text>
         </svg>
         <div id="ctBoardGrid" class="ct-board-grid"></div>
       </div>
