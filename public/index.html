@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="theme-color" content="#09130f" />
   <title>Game Nhóm — Chơi Bài & Game Online Cùng Bạn Bè</title>
   <link rel="icon" type="image/png" href="/favicon.png?v=3" />
@@ -23,7 +24,7 @@
       </button>
       <button id="btnCopyLink" class="btn-chip" title="Copy link mời bạn bè">🔗 Link mời</button>
       <span id="headerMode" class="mode-pill">Miền Nam</span>
-      <span id="headerBet" class="bet-pill">Cược: 1,000</span>
+      <span id="headerBet" class="bet-pill">Điểm: 1,000</span>
     </div>
     <div class="top-right">
       <button id="btnFullscreen" class="btn-icon" title="Toàn màn hình (tối ưu điện thoại)">⛶</button>
@@ -98,6 +99,10 @@
           <span class="game-tile-tag">Sắp ra mắt</span>
         </div>
       </div>
+
+      <div class="hub-disclaimer" role="note">
+        <strong>🛡️ Tuyên bố giải trí lành mạnh:</strong> Trang web được tạo 100% cho mục đích giải trí phi thương mại cùng gia đình &amp; bạn bè. Không nạp/rút tiền, không đổi thưởng, <strong>không cổ súy cờ bạc hay bất kỳ tệ nạn xã hội nào</strong>. Toàn bộ điểm số chỉ mang tính giải trí ảo và tự xóa khi đóng phòng. Hãy chơi điều độ, vui vẻ; chúng tôi miễn trừ mọi trách nhiệm nếu cá nhân tự ý sử dụng vào mục đích khác ngoài đời thực.
+      </div>
     </div>
   </main>
 
@@ -120,12 +125,12 @@
         <section class="home-box">
           <h3>Tạo bàn mới</h3>
           <div class="bet-select-row">
-            <label for="selectBet">Mức cược (1x):</label>
+            <label for="selectBet">Điểm cơ bản (1x):</label>
             <select id="selectBet">
-              <option value="100">100 chip</option>
-              <option value="500">500 chip</option>
-              <option value="1000" selected>1,000 chip</option>
-              <option value="5000">5,000 chip</option>
+              <option value="100">100 điểm</option>
+              <option value="500">500 điểm</option>
+              <option value="1000" selected>1,000 điểm</option>
+              <option value="5000">5,000 điểm</option>
             </select>
           </div>
           <details class="settings-details">
@@ -204,7 +209,7 @@
               <option value="WINNER_TAKES_ALL">Nhất ăn tất (Đếm lá)</option>
             </select>
           </label>
-          <label>Cược 1x:
+          <label>Điểm 1x:
             <select id="lobbyBetSelect">
               <option value="100">100</option>
               <option value="500">500</option>
@@ -489,7 +494,7 @@
         Phòng: <strong id="xdHeaderCode">-----</strong> 📋
       </button>
       <button id="btnXdCopyLink" class="btn-chip" title="Copy link mời bạn bè">🔗 Link mời</button>
-      <span id="xdHeaderBet" class="bet-pill">Cược: 1,000</span>
+      <span id="xdHeaderBet" class="bet-pill">Điểm: 1,000</span>
     </div>
     <div class="top-right">
       <button id="btnXdFullscreen" class="btn-icon" title="Toàn màn hình">⛶</button>
@@ -518,12 +523,12 @@
         <section class="home-box">
           <h3>Tạo bàn Xì Dách mới</h3>
           <div class="bet-select-row">
-            <label for="xdCreateBet">Mức cược (1x):</label>
+            <label for="xdCreateBet">Điểm cơ bản (1x):</label>
             <select id="xdCreateBet">
-              <option value="100">100 chip</option>
-              <option value="500">500 chip</option>
-              <option value="1000" selected>1,000 chip</option>
-              <option value="5000">5,000 chip</option>
+              <option value="100">100 điểm</option>
+              <option value="500">500 điểm</option>
+              <option value="1000" selected>1,000 điểm</option>
+              <option value="5000">5,000 điểm</option>
             </select>
           </div>
           <button id="btnXdCreate" class="btn btn-gold btn-full">Tạo phòng & Lấy mã số</button>
@@ -557,7 +562,7 @@
 
       <div id="xdHostControls" class="host-controls hidden">
         <div class="host-settings-grid">
-          <label>Cược 1x:
+          <label>Điểm 1x:
             <select id="xdLobbyBet">
               <option value="100">100</option>
               <option value="500">500</option>

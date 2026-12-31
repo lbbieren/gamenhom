@@ -228,7 +228,7 @@
     xdTopBar.classList.remove('hidden');
 
     $('xdHeaderCode').textContent = xdState.code;
-    $('xdHeaderBet').textContent = `Cược: ${xdState.bet.toLocaleString()}`;
+    $('xdHeaderBet').textContent = `Điểm: ${xdState.bet.toLocaleString()}`;
 
     if (xdState.status === 'LOBBY') {
       document.body.classList.remove('in-xidach-mode');
@@ -270,7 +270,7 @@
                 ${p.isDealer ? '<span class="tag tag-host">👑 Nhà Cái</span>' : ''}
                 ${p.isBot ? '<span class="tag tag-bot">AI</span>' : ''}
               </div>
-              <div class="muted">💰 ${p.chips.toLocaleString()} chip</div>
+              <div class="muted">⭐ ${p.chips.toLocaleString()} điểm</div>
             </div>
           </div>
         `;
@@ -389,7 +389,7 @@
     card.innerHTML = `
       <div class="xd-seat-head">
         <span>${escapeHtml(p.name)} ${roleTag}${isSelf ? ' (Bạn)' : ''}</span>
-        <span class="gold-text">💰 ${p.chips.toLocaleString()}</span>
+        <span class="gold-text">⭐ ${p.chips.toLocaleString()}</span>
         ${p.isTurn ? '<span class="timer-text" data-xd-timer-text="1">⏱ 25s</span>' : ''}
       </div>
       <div class="xd-cards-row">${cardsHtml}</div>

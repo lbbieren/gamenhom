@@ -957,7 +957,7 @@
     const st = roomState.settings || { mode: 'NAM', endMode: 'RANKING', turnSeconds: 25, enableInstantWin: true, enableCong: true, enableThoi: false };
     $('headerRoomCode').textContent = roomState.code;
     $('headerMode').textContent = st.mode === 'BAC' ? 'Theo nước (Bắc)' : 'Miền Nam';
-    $('headerBet').textContent = `Cược: ${roomState.bet.toLocaleString()}`;
+    $('headerBet').textContent = `Điểm: ${roomState.bet.toLocaleString()}`;
     viewHub.classList.add('hidden');
     viewHome.classList.add('hidden');
 
@@ -993,7 +993,7 @@
       st.mode === 'BAC' ? '🌊 Theo nước (Miền Bắc)' : '🌴 Tiến Lên Miền Nam',
       st.endMode === 'WINNER_TAKES_ALL' ? 'Nhất ăn tất (Đếm lá)' : 'Nhất-Nhì-Ba-Bét',
       `⏱ ${st.turnSeconds}s/lượt`,
-      `💰 ${roomState.bet.toLocaleString()}/1x`,
+      `⭐ ${roomState.bet.toLocaleString()} điểm/1x`,
       st.enableInstantWin ? 'Tới Trắng: Bật' : 'Tới Trắng: Tắt',
       st.enableCong ? 'Cóng: Bật' : 'Cóng: Tắt',
       st.enableThoi ? 'Thối: Bật (áp chót hưởng)' : 'Thối: Tắt',
@@ -1026,7 +1026,7 @@
           (p.id === roomState.viewerId ? '<span class="tag tag-host">Bạn</span>' : '');
         const chipRow = document.createElement('div');
         chipRow.className = 'muted';
-        chipRow.textContent = `💰 ${p.chips.toLocaleString()} chip`;
+        chipRow.textContent = `⭐ ${p.chips.toLocaleString()} điểm`;
         info.appendChild(nameRow);
         info.appendChild(chipRow);
 
@@ -1112,7 +1112,7 @@
     // Pending chop badge
     const chopBadge = $('pendingChopBadge');
     if (g.pendingChop) {
-      chopBadge.textContent = `⚡ Đang có kèo chặt: ${g.pendingChop.totalUnits}x (${(g.pendingChop.totalUnits * roomState.bet).toLocaleString()} chip)`;
+      chopBadge.textContent = `⚡ Đang có kèo chặt: ${g.pendingChop.totalUnits}x (${(g.pendingChop.totalUnits * roomState.bet).toLocaleString()} điểm)`;
       chopBadge.classList.remove('hidden');
     } else {
       chopBadge.classList.add('hidden');
@@ -1161,7 +1161,7 @@
     selfInfo.innerHTML = `
       <div class="self-info-top">
         <span>${escapeHtml(me.name)}</span>
-        <span class="gold-text">💰 ${me.chips.toLocaleString()}</span>
+        <span class="gold-text">⭐ ${me.chips.toLocaleString()}</span>
         ${myBadge}
       </div>
       ${me.isTurn ? '<div class="timer-bar-wrap"><div class="timer-bar-fill" data-timer-bar="1"></div></div>' : ''}
@@ -1219,7 +1219,7 @@
         <div class="avatar ${player.isBot ? 'bot' : ''}">${player.isBot ? '🤖' : escapeHtml(player.name[0].toUpperCase())}</div>
         <div>
           <div class="opp-name">${escapeHtml(player.name)}${!player.connected && !player.isBot ? ' (OFF)' : ''}</div>
-          <div class="opp-chips">💰 ${player.chips.toLocaleString()}</div>
+          <div class="opp-chips">⭐ ${player.chips.toLocaleString()}</div>
         </div>
       </div>
       <div class="opp-meta">
@@ -1518,7 +1518,7 @@
     summary.results.forEach((r) => {
       const row = document.createElement('div');
       row.className = 'summary-row';
-      const deltaStr = `${r.delta >= 0 ? '+' : ''}${r.delta.toLocaleString()} chip`;
+      const deltaStr = `${r.delta >= 0 ? '+' : ''}${r.delta.toLocaleString()} điểm`;
       const miniCardsHtml = (r.remainingCards || [])
         .map((c) => `<span class="mini-card ${c.isRed ? 'red' : ''}">${c.rankLabel}${c.symbol}</span>`)
         .join('');

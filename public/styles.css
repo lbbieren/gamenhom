@@ -211,8 +211,20 @@ body.in-game-mode {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-  margin-bottom: 4px;
+  margin-bottom: 14px;
 }
+.hub-disclaimer {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.48;
+  text-align: left;
+}
+.hub-disclaimer strong { color: #d1fae5; }
 .game-tile {
   background: rgba(255, 255, 255, 0.04);
   border: 1.5px solid rgba(255, 255, 255, 0.12);
