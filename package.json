@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test tests/engine.test.js tests/roomManager.test.js tests/caro.test.js tests/xidach.test.js tests/loto.test.js"
+    "test": "node --test tests/engine.test.js tests/roomManager.test.js tests/caro.test.js tests/xidach.test.js tests/loto.test.js tests/cotuong.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",

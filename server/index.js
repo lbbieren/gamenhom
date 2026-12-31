@@ -6,6 +6,7 @@ const { RoomManager } = require('./roomManager');
 const { CaroRoomManager } = require('./caroRoomManager');
 const { XiDachRoomManager } = require('./xiDachRoomManager');
 const { LotoRoomManager } = require('./lotoRoomManager');
+const { CoTuongRoomManager } = require('./coTuongRoomManager');
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -29,6 +30,7 @@ app.get('/api/health', (_req, res) => {
     caroRooms: caroRoomManager.rooms.size,
     xiDachRooms: xiDachRoomManager.rooms.size,
     lotoRooms: lotoRoomManager.rooms.size,
+    coTuongRooms: coTuongRoomManager.rooms.size,
   });
 });
 
@@ -36,6 +38,7 @@ const roomManager = new RoomManager(io);
 const caroRoomManager = new CaroRoomManager(io);
 const xiDachRoomManager = new XiDachRoomManager(io);
 const lotoRoomManager = new LotoRoomManager(io);
+const coTuongRoomManager = new CoTuongRoomManager(io);
 
 io.on('connection', (socket) => {
   socket.on('create_room', (payload, cb) => {
@@ -240,11 +243,65 @@ io.on('connection', (socket) => {
     if (typeof cb === 'function') cb(res);
   });
 
+  // --- Cờ Tướng Online events ---
+  socket.on('ct_create_room', (payload, cb) => {
+    const res = coTuongRoomManager.createRoom(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_join_room', (payload, cb) => {
+    const res = coTuongRoomManager.joinRoom(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_leave_room', () => {
+    coTuongRoomManager.leaveRoom(socket, true);
+  });
+  socket.on('ct_add_bot', (_payload, cb) => {
+    const res = coTuongRoomManager.addBot(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_remove_player', (payload, cb) => {
+    const res = coTuongRoomManager.removePlayer(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_update_settings', (payload, cb) => {
+    const res = coTuongRoomManager.updateSettings(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_start_game', (_payload, cb) => {
+    const res = coTuongRoomManager.startGame(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_rematch', (_payload, cb) => {
+    const res = coTuongRoomManager.rematch(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_return_lobby', (_payload, cb) => {
+    const res = coTuongRoomManager.returnToLobby(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_move', (payload, cb) => {
+    const res = coTuongRoomManager.makeMove(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_undo', (_payload, cb) => {
+    const res = coTuongRoomManager.undoMove(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_offer_draw', (_payload, cb) => {
+    const res = coTuongRoomManager.offerDraw(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('ct_surrender', (_payload, cb) => {
+    const res = coTuongRoomManager.surrender(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+
   socket.on('disconnect', () => {
     roomManager.leaveRoom(socket);
     caroRoomManager.leaveRoom(socket);
     xiDachRoomManager.leaveRoom(socket);
     lotoRoomManager.leaveRoom(socket);
+    coTuongRoomManager.leaveRoom(socket);
   });
 });
 

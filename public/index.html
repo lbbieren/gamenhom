@@ -67,11 +67,12 @@
           <span class="game-tile-tag live">Đang mở</span>
           <button type="button" class="btn btn-gold game-tile-play-btn">▶ Chơi</button>
         </div>
-        <div class="game-tile soon" role="button" tabindex="0" data-game="cotuong">
+        <div class="game-tile" role="button" tabindex="0" data-game="cotuong">
           <span class="game-tile-icon">🏯♟</span>
           <span class="game-tile-name">Cờ Tướng</span>
           <span class="game-tile-desc">Đấu 1v1 • Luật chuẩn • Bot AI</span>
-          <span class="game-tile-tag">Sắp ra mắt</span>
+          <span class="game-tile-tag live">Đang mở</span>
+          <button type="button" class="btn btn-gold game-tile-play-btn">▶ Chơi</button>
         </div>
         <div class="game-tile soon" role="button" tabindex="0" data-game="covua">
           <span class="game-tile-icon">♟️👑</span>
@@ -727,14 +728,182 @@
     </div>
   </div>
 
+  <!-- ==================== CỜ TƯỚNG ONLINE ==================== -->
+  <header id="ctTopBar" class="top-bar hidden">
+    <div class="top-left">
+      <span class="brand-mini">🏯 Game Nhóm • Cờ Tướng</span>
+      <button id="btnCtCopyCode" class="room-pill" title="Bấm để copy mã phòng">
+        Phòng: <strong id="ctHeaderCode">-----</strong> 📋
+      </button>
+      <button id="btnCtCopyLink" class="btn-chip" title="Copy link mời bạn bè">🔗 Link mời</button>
+      <span id="ctHeaderRule" class="mode-pill">60s/nước</span>
+    </div>
+    <div class="top-right">
+      <button id="btnCtFullscreen" class="btn-icon" title="Toàn màn hình">⛶</button>
+      <button id="btnCtSound" class="btn-icon" title="Bật/tắt âm thanh">🔊</button>
+      <button id="btnCtLeave" class="btn-icon btn-danger-outline" title="Rời phòng">Thoát</button>
+    </div>
+  </header>
+
+  <!-- CỜ TƯỚNG ENTRY -->
+  <main id="viewCtEntry" class="view-home hidden">
+    <div class="home-card">
+      <div class="entry-top-row">
+        <button id="btnCtBackHub" class="btn-icon">← Đổi game</button>
+        <span class="hub-badge" style="margin-bottom:0">🏯 CỜ TƯỚNG ONLINE</span>
+      </div>
+      <h1 style="margin-top:10px">Cờ Tướng</h1>
+      <p class="subtitle">Đấu trí 1v1 hoặc đấu Bot AI • Luật chuẩn (Lộ mặt tướng, Cản mã/tượng, Chiếu bí)</p>
+
+      <div class="form-group">
+        <label for="ctInputName">Tên hiển thị của bạn</label>
+        <input id="ctInputName" type="text" maxlength="18" placeholder="VD: Minh, Hùng, Thảo..." autocomplete="off" />
+      </div>
+
+      <div class="home-grid">
+        <section class="home-box">
+          <h3>Tạo bàn mới</h3>
+          <div class="bet-select-row">
+            <label for="ctCreateTurnSec">Giờ mỗi nước:</label>
+            <select id="ctCreateTurnSec">
+              <option value="30">30 giây</option>
+              <option value="60" selected>60 giây (Mặc định)</option>
+              <option value="120">2 phút</option>
+              <option value="0">Không giới hạn</option>
+            </select>
+          </div>
+          <label class="check-row" style="margin-bottom:10px">
+            <input type="checkbox" id="ctCreateAllowUndo" checked />
+            <span>Cho phép Đi lại (Giao hữu)</span>
+          </label>
+          <button id="btnCtCreate" class="btn btn-gold btn-full">Tạo phòng & Lấy mã</button>
+        </section>
+
+        <section class="home-box">
+          <h3>Vào bàn bạn bè</h3>
+          <input id="ctInputRoomCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="MÃ PHÒNG 5 SỐ (VD: 58291)" autocomplete="off" />
+          <button id="btnCtJoin" class="btn btn-emerald btn-full">Vào phòng / Xem live</button>
+        </section>
+      </div>
+      <div id="ctEntryError" class="error-banner hidden"></div>
+    </div>
+  </main>
+
+  <!-- CỜ TƯỚNG LOBBY -->
+  <main id="viewCtLobby" class="view-lobby hidden">
+    <div class="lobby-container">
+      <div class="lobby-header">
+        <div>
+          <h2>🏯 Phòng chờ Cờ Tướng</h2>
+          <p class="muted">Đỏ (帥) đi trước • Đen (將) đi sau • Người vào thêm sẽ là khán giả xem trực tiếp</p>
+        </div>
+        <div class="lobby-code-box">
+          <span>MÃ PHÒNG</span>
+          <strong id="ctLobbyCode">-----</strong>
+        </div>
+      </div>
+
+      <div id="ctLobbySummary" class="lobby-settings-summary"></div>
+      <div id="ctLobbySeats" class="seats-grid"></div>
+
+      <div id="ctHostControls" class="host-controls hidden">
+        <div class="host-settings-bar">
+          <label>Thời gian/nước:
+            <select id="ctLobbyTurnSec">
+              <option value="30">30s</option>
+              <option value="60">60s</option>
+              <option value="120">2 phút</option>
+              <option value="0">Không giới hạn</option>
+            </select>
+          </label>
+          <label class="check-inline"><input type="checkbox" id="ctLobbyAllowUndo" /> Đi lại</label>
+        </div>
+        <div class="host-action-row">
+          <button id="btnCtAddBot" class="btn btn-secondary">🤖 + Thêm Bot AI</button>
+          <button id="btnCtStart" class="btn btn-gold btn-lg">▶ Bắt đầu ván cờ</button>
+        </div>
+      </div>
+      <div id="ctGuestWait" class="guest-wait hidden">Đang chờ chủ phòng bắt đầu ván cờ...</div>
+    </div>
+  </main>
+
+  <!-- CỜ TƯỚNG ACTIVE GAME (Mobile-First Portrait 100dvh!) -->
+  <main id="viewCtGame" class="ct-game-view hidden">
+    <div class="ct-hud">
+      <div id="ctTopPlayer" class="ct-player-card"></div>
+      <div class="ct-center-status">
+        <div id="ctStatusText" class="caro-status-pill">Đang chơi...</div>
+        <div id="ctCheckBanner" class="ct-check-badge hidden">🔥 CHIẾU TƯỚNG!</div>
+        <div id="ctSpectatorInfo" class="caro-spec-badge hidden"></div>
+      </div>
+      <div id="ctBottomPlayer" class="ct-player-card"></div>
+    </div>
+
+    <div class="ct-board-wrap">
+      <div class="ct-board-frame">
+        <svg class="ct-board-svg" viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true">
+          <!-- Outer double frame -->
+          <rect x="4.2" y="4.2" width="81.6" height="91.6" fill="none" stroke="#4a2b13" stroke-width="0.9" />
+          <rect x="5" y="5" width="80" height="90" fill="none" stroke="#4a2b13" stroke-width="0.45" />
+          <!-- 10 horizontal lines -->
+          <g stroke="#4a2b13" stroke-width="0.38">
+            <line x1="5" y1="5" x2="85" y2="5" />
+            <line x1="5" y1="15" x2="85" y2="15" />
+            <line x1="5" y1="25" x2="85" y2="25" />
+            <line x1="5" y1="35" x2="85" y2="35" />
+            <line x1="5" y1="45" x2="85" y2="45" />
+            <line x1="5" y1="55" x2="85" y2="55" />
+            <line x1="5" y1="65" x2="85" y2="65" />
+            <line x1="5" y1="75" x2="85" y2="75" />
+            <line x1="5" y1="85" x2="85" y2="85" />
+            <line x1="5" y1="95" x2="85" y2="95" />
+          </g>
+          <!-- 9 vertical lines (top & bottom halves separated by river) -->
+          <g stroke="#4a2b13" stroke-width="0.38">
+            <line x1="5" y1="5" x2="5" y2="95" />
+            <line x1="85" y1="5" x2="85" y2="95" />
+            <line x1="15" y1="5" x2="15" y2="45" /><line x1="15" y1="55" x2="15" y2="95" />
+            <line x1="25" y1="5" x2="25" y2="45" /><line x1="25" y1="55" x2="25" y2="95" />
+            <line x1="35" y1="5" x2="35" y2="45" /><line x1="35" y1="55" x2="35" y2="95" />
+            <line x1="45" y1="5" x2="45" y2="45" /><line x1="45" y1="55" x2="45" y2="95" />
+            <line x1="55" y1="5" x2="55" y2="45" /><line x1="55" y1="55" x2="55" y2="95" />
+            <line x1="65" y1="5" x2="65" y2="45" /><line x1="65" y1="55" x2="65" y2="95" />
+            <line x1="75" y1="5" x2="75" y2="45" /><line x1="75" y1="55" x2="75" y2="95" />
+          </g>
+          <!-- Palace diagonals -->
+          <g stroke="#4a2b13" stroke-width="0.38">
+            <line x1="35" y1="5" x2="55" y2="25" />
+            <line x1="55" y1="5" x2="35" y2="25" />
+            <line x1="35" y1="75" x2="55" y2="95" />
+            <line x1="55" y1="75" x2="35" y2="95" />
+          </g>
+          <!-- River calligraphy -->
+          <text x="25" y="51.8" text-anchor="middle" font-size="5.6" font-weight="700" fill="#5c3618" opacity="0.82" font-family="serif">楚 河</text>
+          <text x="65" y="51.8" text-anchor="middle" font-size="5.6" font-weight="700" fill="#5c3618" opacity="0.82" font-family="serif">漢 界</text>
+        </svg>
+        <div id="ctBoardGrid" class="ct-board-grid"></div>
+      </div>
+    </div>
+
+    <div class="ct-bottom-bar">
+      <button id="btnCtUndo" class="btn btn-secondary">↩ Đi lại</button>
+      <button id="btnCtOfferDraw" class="btn btn-secondary">🤝 Cầu hòa</button>
+      <button id="btnCtSurrender" class="btn btn-danger-outline">🏳️ Xin thua</button>
+      <button id="btnCtRematch" class="btn btn-gold hidden">🔄 Đánh ván mới (Đổi bên)</button>
+      <button id="btnCtBackLobby" class="btn btn-secondary hidden">Phòng chờ</button>
+    </div>
+  </main>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/engine/tienLenEngine.js"></script>
   <script src="/engine/caroEngine.js"></script>
   <script src="/engine/xiDachEngine.js"></script>
   <script src="/engine/lotoEngine.js"></script>
+  <script src="/engine/coTuongEngine.js"></script>
   <script src="/app.js"></script>
   <script src="/caro.js"></script>
   <script src="/xidach.js"></script>
   <script src="/loto.js"></script>
+  <script src="/cotuong.js"></script>
 </body>
 </html>
