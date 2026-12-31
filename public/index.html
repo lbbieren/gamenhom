@@ -22,7 +22,6 @@
       <button id="btnFullscreen" class="btn-icon" title="Toàn màn hình (tối ưu điện thoại)">⛶</button>
       <button id="btnRules" class="btn-icon" title="Xem luật chơi">📖 Luật</button>
       <button id="btnSound" class="btn-icon" title="Bật/tắt âm thanh">🔊</button>
-      <button id="btnChatToggle" class="btn-icon" title="Chat phòng">💬 <span id="chatBadge" class="badge hidden">0</span></button>
       <button id="btnLeave" class="btn-icon btn-danger-outline" title="Rời phòng">Thoát</button>
     </div>
   </header>
@@ -37,8 +36,8 @@
       <div class="game-hub-grid hub-large">
         <button type="button" class="game-tile active" data-game="tienlen">
           <span class="game-tile-icon">♠♥</span>
-          <span class="game-tile-name">Tiến Lên Miền Nam</span>
-          <span class="game-tile-desc">2–4 người • Luật chuẩn VN • Có Bot AI</span>
+          <span class="game-tile-name">Tiến Lên</span>
+          <span class="game-tile-desc">2–4 người • Miền Nam & Theo nước • Có Bot AI</span>
           <span class="game-tile-tag live">Đang mở</span>
         </button>
         <button type="button" class="game-tile soon" data-game="caro">
@@ -55,7 +54,7 @@
         </button>
       </div>
 
-      <button id="btnEnterSelectedGame" class="btn btn-gold btn-lg btn-full">▶ Chơi Tiến Lên Miền Nam</button>
+      <button id="btnEnterSelectedGame" class="btn btn-gold btn-lg btn-full">▶ Chơi Tiến Lên</button>
     </div>
   </main>
 
@@ -64,9 +63,9 @@
     <div class="home-card">
       <div class="entry-top-row">
         <button id="btnBackToHub" class="btn-icon">← Đổi game</button>
-        <span class="hub-badge" style="margin-bottom:0">♠♥ TIẾN LÊN MIỀN NAM</span>
+        <span class="hub-badge" style="margin-bottom:0">♠♥ TIẾN LÊN</span>
       </div>
-      <h1 style="margin-top:10px">Tiến Lên Miền Nam</h1>
+      <h1 style="margin-top:10px">Tiến Lên</h1>
       <p class="subtitle">Nhập tên để tạo bàn mới hoặc vào phòng bạn bè bằng mã số</p>
 
       <div class="form-group">
@@ -125,7 +124,7 @@
       </div>
 
       <div class="home-footer">
-        <button id="btnHomeRules" class="btn-link">📖 Xem chi tiết bộ luật Tiến Lên Miền Nam</button>
+        <button id="btnHomeRules" class="btn-link">📖 Xem chi tiết bộ luật Tiến Lên</button>
       </div>
       <div id="homeError" class="error-banner hidden"></div>
     </div>
@@ -218,13 +217,6 @@
         <div class="self-status-bar">
           <div id="selfInfo" class="self-info-pill"></div>
           <div id="comboPreview" class="combo-preview hidden"></div>
-          <div class="emote-bar">
-            <button class="emote-btn" data-emote="😂">😂</button>
-            <button class="emote-btn" data-emote="🔥">🔥</button>
-            <button class="emote-btn" data-emote="😱">😱</button>
-            <button class="emote-btn" data-emote="👏">👏</button>
-            <button class="emote-btn" data-emote="💀">💀</button>
-          </div>
         </div>
 
         <div id="myHand" class="my-hand"></div>
@@ -239,19 +231,6 @@
       </div>
     </div>
   </main>
-
-  <!-- CHAT DRAWER -->
-  <aside id="chatDrawer" class="chat-drawer hidden">
-    <div class="chat-header">
-      <strong>Chat phòng</strong>
-      <button id="btnChatClose" class="btn-icon">✕</button>
-    </div>
-    <div id="chatMessages" class="chat-messages"></div>
-    <form id="chatForm" class="chat-form">
-      <input id="chatInput" type="text" maxlength="140" placeholder="Nhắn tin cho cả bàn..." autocomplete="off" />
-      <button type="submit" class="btn btn-gold">Gửi</button>
-    </form>
-  </aside>
 
   <!-- ROUND OVER MODAL -->
   <div id="modalSummary" class="modal-backdrop hidden">

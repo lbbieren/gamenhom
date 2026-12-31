@@ -252,7 +252,7 @@
   // Game Nhóm Hub tiles
   const btnEnterSelectedGame = $('btnEnterSelectedGame');
   const GAME_LABELS = {
-    tienlen: 'Tiến Lên Miền Nam',
+    tienlen: 'Tiến Lên',
     caro: 'Cờ Caro',
     more: 'Phỏm / Xì Dách',
   };
@@ -365,30 +365,6 @@
     selectedIds.clear();
     history.replaceState(null, '', '/');
     render();
-  });
-
-  // --- CHAT ---
-  $('btnChatToggle').addEventListener('click', () => {
-    $('chatDrawer').classList.toggle('hidden');
-    if (!$('chatDrawer').classList.contains('hidden')) {
-      unreadChat = 0;
-      $('chatBadge').classList.add('hidden');
-      $('chatInput').focus();
-    }
-  });
-  $('btnChatClose').addEventListener('click', () => $('chatDrawer').classList.add('hidden'));
-  $('chatForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const text = $('chatInput').value.trim();
-    if (!text) return;
-    socket.emit('send_chat', { text });
-    $('chatInput').value = '';
-  });
-
-  document.querySelectorAll('.emote-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      socket.emit('send_chat', { emote: btn.dataset.emote });
-    });
   });
 
   // --- LOBBY ACTIONS ---
@@ -588,25 +564,6 @@
     render();
   });
 
-  socket.on('chat_message', (msg) => {
-    appendChatMsg(msg);
-    if ($('chatDrawer').classList.contains('hidden') && !msg.system) {
-      unreadChat += 1;
-      $('chatBadge').textContent = unreadChat;
-      $('chatBadge').classList.remove('hidden');
-    }
-  });
-
-  socket.on('player_emote', ({ playerId, emote }) => {
-    const seatEl = document.querySelector(`[data-player-id="${playerId}"]`);
-    if (!seatEl) return;
-    const pop = document.createElement('div');
-    pop.className = 'floating-emote';
-    pop.textContent = emote;
-    seatEl.appendChild(pop);
-    setTimeout(() => pop.remove(), 1900);
-  });
-
   const THROW_META = {
     bomb: { icon: '💣', impact: '💥', label: 'BÙM!', shake: true, sound: () => sfx.impactBomb() },
     egg: { icon: '🥚', impact: '🍳', label: 'BẸP!', shake: true, sound: () => sfx.impactSplat() },
@@ -776,22 +733,6 @@
     render();
   });
 
-  function appendChatMsg(msg) {
-    const box = $('chatMessages');
-    const div = document.createElement('div');
-    div.className = `chat-msg ${msg.system ? 'system' : ''}`;
-    if (msg.system) {
-      div.textContent = `[${msg.time || ''}] ${msg.text}`;
-    } else {
-      const strong = document.createElement('strong');
-      strong.textContent = `${msg.name}: `;
-      div.appendChild(strong);
-      div.appendChild(document.createTextNode(msg.text));
-    }
-    box.appendChild(div);
-    box.scrollTop = box.scrollHeight;
-  }
-
   // --- RENDERING ---
   function render() {
     cancelAnimationFrame(timerRaf);
@@ -819,11 +760,6 @@
     $('headerBet').textContent = `Cược: ${roomState.bet.toLocaleString()}`;
     viewHub.classList.add('hidden');
     viewHome.classList.add('hidden');
-
-    // Sync chat history on first load
-    if ($('chatMessages').children.length === 0 && roomState.chat?.length) {
-      roomState.chat.forEach(appendChatMsg);
-    }
 
     if (roomState.status === 'LOBBY') {
       document.body.classList.remove('in-game-mode');
