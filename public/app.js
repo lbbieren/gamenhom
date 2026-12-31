@@ -7,7 +7,8 @@
   let myName = localStorage.getItem('tl_player_name') || '';
   let roomState = null;
   let selectedIds = new Set();
-  let sortMode = 'POWER'; // POWER | GROUP
+  let sortMode = 'POWER'; // POWER | GROUP | SUIT | CUSTOM
+  let customHandOrder = []; // cardIds in user's manual drag-and-drop order
   let soundEnabled = true;
   let unreadChat = 0;
   let timerRaf = null;
@@ -418,9 +419,20 @@
   });
 
   // --- GAMEPLAY ACTIONS ---
+  const SORT_CYCLE = ['POWER', 'GROUP', 'SUIT'];
+  const SORT_LABELS = {
+    POWER: '⇅ Xếp: Giá trị',
+    GROUP: '⇅ Xếp: Theo bộ',
+    SUIT: '⇅ Xếp: Theo nước',
+    CUSTOM: '⇅ Xếp: Tự xếp',
+  };
+
   $('btnSort').addEventListener('click', () => {
-    sortMode = sortMode === 'POWER' ? 'GROUP' : 'POWER';
-    $('btnSort').textContent = sortMode === 'POWER' ? '⇅ Xếp: Giá trị' : '⇅ Xếp: Theo bộ';
+    const idx = SORT_CYCLE.indexOf(sortMode);
+    sortMode = SORT_CYCLE[(idx + 1) % SORT_CYCLE.length];
+    customHandOrder = [];
+    $('btnSort').textContent = SORT_LABELS[sortMode];
+    sfx.select();
     renderHand();
   });
 
@@ -887,6 +899,11 @@
     // Trigger dealing animation once at the start of each new round
     if (roomState.status === 'PLAYING' && roomState.roundNumber > lastDealtRound) {
       lastDealtRound = roomState.roundNumber;
+      customHandOrder = [];
+      if (sortMode === 'CUSTOM') {
+        sortMode = roomState.settings?.mode === 'BAC' ? 'SUIT' : 'POWER';
+        $('btnSort').textContent = SORT_LABELS[sortMode];
+      }
       isDealingVisual = true;
       setTimeout(() => playDealAnimation(), 30);
       setTimeout(() => {
@@ -1031,36 +1048,138 @@
     };
   }
 
-  function renderHand() {
-    const container = $('myHand');
-    container.innerHTML = '';
-    container.classList.toggle('dealing', isDealingVisual);
-    if (!roomState?.game?.myHand) return;
+  function getOrderedHandCards() {
+    if (!roomState?.game?.myHand) return [];
+    const cards = roomState.game.myHand.slice();
 
-    let cards = roomState.game.myHand.slice();
+    if (sortMode === 'CUSTOM' && customHandOrder.length > 0) {
+      const orderMap = new Map(customHandOrder.map((id, i) => [id, i]));
+      cards.sort((a, b) => {
+        const ai = orderMap.has(a.id) ? orderMap.get(a.id) : 999;
+        const bi = orderMap.has(b.id) ? orderMap.get(b.id) : 999;
+        if (ai !== bi) return ai - bi;
+        return a.power - b.power;
+      });
+      return cards;
+    }
+
     if (sortMode === 'GROUP') {
-      // Group pairs/triples/quads together, then sort by rank
       const freq = {};
       cards.forEach((c) => (freq[c.rank] = (freq[c.rank] || 0) + 1));
       cards.sort((a, b) => {
         if (freq[b.rank] !== freq[a.rank]) return freq[b.rank] - freq[a.rank];
         return a.power - b.power;
       });
-    } else {
-      cards = E.sortCards(cards);
+      return cards;
     }
+
+    if (sortMode === 'SUIT') {
+      // Group by suit (♠ < ♣ < ♦ < ♥), ascending rank within each suit
+      cards.sort((a, b) => {
+        if (a.suit !== b.suit) return a.suit - b.suit;
+        return a.rank - b.rank;
+      });
+      return cards;
+    }
+
+    return E.sortCards(cards);
+  }
+
+  function renderHand() {
+    const container = $('myHand');
+    container.innerHTML = '';
+    container.classList.toggle('dealing', isDealingVisual);
+    if (!roomState?.game?.myHand) return;
+
+    const cards = getOrderedHandCards();
+    customHandOrder = cards.map((c) => c.id);
 
     cards.forEach((card, idx) => {
       const el = createCardEl(card, true);
       el.style.setProperty('--deal-i', idx);
       if (selectedIds.has(card.id)) el.classList.add('selected');
-      el.addEventListener('click', () => {
-        if (selectedIds.has(card.id)) selectedIds.delete(card.id);
-        else selectedIds.add(card.id);
-        sfx.select();
-        el.classList.toggle('selected');
-        updateSelectionUI();
+
+      // Unified Pointer Events: tap to select, drag to reorder (works on PC + mobile + 90deg auto-landscape)
+      let dragState = null;
+
+      el.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        dragState = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          dragging: false,
+        };
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch (_) {}
       });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+        if (!dragState.dragging && dist > 10) {
+          dragState.dragging = true;
+          el.classList.add('dragging');
+          sortMode = 'CUSTOM';
+          $('btnSort').textContent = SORT_LABELS.CUSTOM;
+        }
+        if (!dragState.dragging) return;
+
+        const isRotated =
+          document.body.classList.contains('in-game-mode') &&
+          window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches;
+        const pointerAxis = isRotated ? e.clientY : e.clientX;
+
+        const siblings = Array.from(container.children);
+        const curIdx = siblings.indexOf(el);
+        if (curIdx === -1) return;
+
+        let targetIdx = curIdx;
+        for (let i = 0; i < siblings.length; i++) {
+          if (i === curIdx) continue;
+          const r = siblings[i].getBoundingClientRect();
+          const mid = isRotated ? r.top + r.height / 2 : r.left + r.width / 2;
+          if (curIdx < i && pointerAxis > mid) {
+            targetIdx = i;
+          } else if (curIdx > i && pointerAxis < mid) {
+            targetIdx = i;
+            break;
+          }
+        }
+
+        if (targetIdx !== curIdx) {
+          if (targetIdx > curIdx) {
+            container.insertBefore(el, siblings[targetIdx].nextSibling);
+          } else {
+            container.insertBefore(el, siblings[targetIdx]);
+          }
+          customHandOrder = Array.from(container.children).map((node) => node.dataset.cardId);
+          sfx.select();
+        }
+      });
+
+      const finishPointer = (e) => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const wasDragging = dragState.dragging;
+        dragState = null;
+        el.classList.remove('dragging');
+        try {
+          el.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+
+        if (!wasDragging) {
+          if (selectedIds.has(card.id)) selectedIds.delete(card.id);
+          else selectedIds.add(card.id);
+          sfx.select();
+          el.classList.toggle('selected');
+          updateSelectionUI();
+        }
+      };
+
+      el.addEventListener('pointerup', finishPointer);
+      el.addEventListener('pointercancel', finishPointer);
+
       container.appendChild(el);
     });
   }

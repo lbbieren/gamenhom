@@ -769,14 +769,21 @@ input:focus, select:focus { border-color: var(--gold); }
   overflow-x: auto;
 }
 .my-hand .card {
-  cursor: pointer;
+  cursor: grab;
   margin-left: -26px;
+  touch-action: none;
 }
 .my-hand .card:first-child { margin-left: 0; }
 .my-hand .card:hover { transform: translateY(-10px); }
 .my-hand .card.selected {
   transform: translateY(-22px);
   box-shadow: 0 0 0 3px var(--gold-bright), 0 12px 24px rgba(0, 0, 0, 0.55);
+}
+.my-hand .card.dragging {
+  cursor: grabbing;
+  opacity: 0.92;
+  transform: translateY(-28px) scale(1.06);
+  box-shadow: 0 0 0 3px #38bdf8, 0 16px 30px rgba(0, 0, 0, 0.65);
 }
 .my-hand.dealing .card {
   opacity: 0;
