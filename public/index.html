@@ -40,11 +40,11 @@
           <span class="game-tile-desc">2–4 người • Miền Nam & Theo nước • Có Bot AI</span>
           <span class="game-tile-tag live">Đang mở</span>
         </button>
-        <button type="button" class="game-tile soon" data-game="caro">
+        <button type="button" class="game-tile" data-game="caro">
           <span class="game-tile-icon">⭕❌</span>
           <span class="game-tile-name">Cờ Caro</span>
-          <span class="game-tile-desc">Đấu 1v1 • Bàn 15×15 • Chặn 2 đầu</span>
-          <span class="game-tile-tag">Sắp ra mắt</span>
+          <span class="game-tile-desc">Đấu 1v1 • Bàn 15×15 / 19×19 • Có Bot AI</span>
+          <span class="game-tile-tag live">Đang mở</span>
         </button>
         <button type="button" class="game-tile soon" data-game="more">
           <span class="game-tile-icon">🎲</span>
@@ -288,8 +288,148 @@
   <!-- TOAST -->
   <div id="toast" class="toast hidden"></div>
 
+  <!-- ========== CỜ CARO VIEWS ========== -->
+  <header id="caroTopBar" class="top-bar hidden">
+    <div class="top-left">
+      <span class="brand-mini">⭕❌ Game Nhóm • Cờ Caro</span>
+      <button id="btnCaroCopyCode" class="room-pill" title="Bấm để copy mã phòng">
+        Phòng: <strong id="caroHeaderCode">-----</strong> 📋
+      </button>
+      <button id="btnCaroCopyLink" class="btn-chip" title="Copy link mời bạn bè">🔗 Link mời</button>
+      <span id="caroHeaderRule" class="mode-pill">15×15 • Chặn 2 đầu</span>
+    </div>
+    <div class="top-right">
+      <button id="btnCaroSound" class="btn-icon" title="Bật/tắt âm thanh">🔊</button>
+      <button id="btnCaroLeave" class="btn-icon btn-danger-outline" title="Rời phòng">Thoát</button>
+    </div>
+  </header>
+
+  <!-- CARO ENTRY -->
+  <main id="viewCaroEntry" class="view-home hidden">
+    <div class="home-card">
+      <div class="entry-top-row">
+        <button id="btnCaroBackToHub" class="btn-icon">← Đổi game</button>
+        <span class="hub-badge" style="margin-bottom:0">⭕❌ CỜ CARO ONLINE</span>
+      </div>
+      <h1 style="margin-top:10px">Cờ Caro</h1>
+      <p class="subtitle">Đấu 1v1 cùng bạn bè (hỗ trợ khán giả xem trực tiếp) hoặc thử sức với Bot AI</p>
+
+      <div class="form-group">
+        <label for="caroInputName">Tên hiển thị của bạn</label>
+        <input id="caroInputName" type="text" maxlength="18" placeholder="VD: Minh, Hùng, Thảo..." autocomplete="off" />
+      </div>
+
+      <div class="home-grid">
+        <section class="home-box">
+          <h3>Tạo bàn Caro mới</h3>
+          <details class="settings-details">
+            <summary>⚙️ Cài đặt bàn cờ (Mặc định: 15×15 VN)</summary>
+            <div class="settings-fields">
+              <label>Kích thước bàn:
+                <select id="caroCreateSize">
+                  <option value="15" selected>15×15 (Chuẩn)</option>
+                  <option value="19">19×19 (Rộng)</option>
+                </select>
+              </label>
+              <label>Luật thắng:
+                <select id="caroCreateRule">
+                  <option value="block" selected>Chặn 2 đầu không thắng (VN)</option>
+                  <option value="free">Tự do (đủ 5 quân là thắng)</option>
+                </select>
+              </label>
+              <label>Thời gian mỗi nước:
+                <select id="caroCreateTurnSec">
+                  <option value="15">15 giây</option>
+                  <option value="30" selected>30 giây (Mặc định)</option>
+                  <option value="60">60 giây</option>
+                </select>
+              </label>
+            </div>
+          </details>
+          <button id="btnCaroCreate" class="btn btn-gold btn-full">Tạo phòng & Lấy mã số</button>
+        </section>
+
+        <section class="home-box">
+          <h3>Vào bàn của bạn bè</h3>
+          <input id="caroInputCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Nhập mã phòng (VD: 48291)" autocomplete="off" />
+          <button id="btnCaroJoin" class="btn btn-emerald btn-full">Vào phòng ngay</button>
+        </section>
+      </div>
+      <div id="caroEntryError" class="error-banner hidden"></div>
+    </div>
+  </main>
+
+  <!-- CARO LOBBY -->
+  <main id="viewCaroLobby" class="view-lobby hidden">
+    <div class="lobby-container">
+      <div class="lobby-header">
+        <div>
+          <h2>Phòng Cờ Caro <span id="caroLobbyCode" class="gold-text">-----</span></h2>
+          <p class="muted">Gửi mã số hoặc link mời — 2 người đấu, bạn bè vào sau có thể ngồi xem trực tiếp.</p>
+        </div>
+        <button id="btnCaroLobbyCopyLink" class="btn btn-gold">🔗 Copy link mời bạn</button>
+      </div>
+
+      <div id="caroLobbySummary" class="lobby-settings-summary"></div>
+      <div id="caroLobbySeats" class="seats-grid"></div>
+
+      <div id="caroHostControls" class="host-controls hidden">
+        <div class="host-settings-grid">
+          <label>Bàn:
+            <select id="caroLobbySize">
+              <option value="15">15×15</option>
+              <option value="19">19×19</option>
+            </select>
+          </label>
+          <label>Luật:
+            <select id="caroLobbyRule">
+              <option value="block">Chặn 2 đầu (VN)</option>
+              <option value="free">Tự do</option>
+            </select>
+          </label>
+          <label>Thời gian:
+            <select id="caroLobbyTurnSec">
+              <option value="15">15s</option>
+              <option value="30">30s</option>
+              <option value="60">60s</option>
+            </select>
+          </label>
+        </div>
+        <div class="host-action-row">
+          <button id="btnCaroAddBot" class="btn btn-secondary">🤖 + Thêm Bot AI</button>
+          <button id="btnCaroStart" class="btn btn-gold btn-lg">▶ Bắt đầu ván cờ</button>
+        </div>
+      </div>
+      <div id="caroGuestWait" class="guest-wait hidden">Đang chờ chủ phòng bắt đầu ván cờ...</div>
+    </div>
+  </main>
+
+  <!-- CARO GAME BOARD -->
+  <main id="viewCaroGame" class="caro-game-view hidden">
+    <div class="caro-hud">
+      <div id="caroPlayerX" class="caro-player-card"></div>
+      <div class="caro-center-status">
+        <div id="caroStatusText" class="caro-status-pill">Lượt X</div>
+        <div id="caroSpectatorInfo" class="caro-spec-badge hidden"></div>
+      </div>
+      <div id="caroPlayerO" class="caro-player-card"></div>
+    </div>
+
+    <div class="caro-board-wrap">
+      <div id="caroBoard" class="caro-board"></div>
+    </div>
+
+    <div class="caro-bottom-bar">
+      <button id="btnCaroSurrender" class="btn btn-secondary">🏳️ Đầu hàng</button>
+      <button id="btnCaroRematch" class="btn btn-gold hidden">🔄 Chơi ván mới (Đổi X/O)</button>
+      <button id="btnCaroBackLobby" class="btn btn-secondary hidden">Về phòng chờ</button>
+    </div>
+  </main>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/engine/tienLenEngine.js"></script>
+  <script src="/engine/caroEngine.js"></script>
   <script src="/app.js"></script>
+  <script src="/caro.js"></script>
 </body>
 </html>

@@ -209,10 +209,14 @@
 
   inputName.value = myName;
 
-  // Pre-fill room code from URL query (?room=48291) and jump straight to Entry screen
+  // Pre-fill room code from URL query (?room=48291 or ?game=caro&room=48291)
   const urlParams = new URLSearchParams(window.location.search);
+  const urlGame = urlParams.get('game');
   const urlRoom = urlParams.get('room');
-  if (urlRoom) {
+  if (urlGame === 'caro') {
+    selectedGame = 'caro';
+    currentPreRoomView = 'CARO';
+  } else if (urlRoom) {
     inputRoomCode.value = urlRoom.replace(/\D/g, '').slice(0, 6);
     currentPreRoomView = 'ENTRY';
   }
@@ -263,7 +267,7 @@
   document.querySelectorAll('.game-tile').forEach((tile) => {
     tile.addEventListener('click', () => {
       const g = tile.dataset.game;
-      if (g !== 'tienlen') {
+      if (g !== 'tienlen' && g !== 'caro') {
         showToast(`${GAME_LABELS[g] || 'Game này'} đang được phát triển và sẽ sớm mở trong Game Nhóm!`);
         return;
       }
@@ -275,6 +279,12 @@
   });
 
   btnEnterSelectedGame.addEventListener('click', () => {
+    if (selectedGame === 'caro') {
+      currentPreRoomView = 'CARO';
+      render();
+      if (window.CaroApp) window.CaroApp.openEntry();
+      return;
+    }
     if (selectedGame !== 'tienlen') {
       showToast('Game này sắp ra mắt!');
       return;
@@ -283,6 +293,26 @@
     render();
     inputName.focus();
   });
+
+  // Shared bridge for sibling games (Cờ Caro, etc.)
+  window.GameHub = {
+    socket,
+    showToast,
+    sfx,
+    getSoundEnabled: () => soundEnabled,
+    toggleSound: () => {
+      soundEnabled = !soundEnabled;
+      $('btnSound').textContent = soundEnabled ? '🔊' : '🔇';
+      const caroSound = $('btnCaroSound');
+      if (caroSound) caroSound.textContent = soundEnabled ? '🔊' : '🔇';
+      return soundEnabled;
+    },
+    returnToHub: () => {
+      currentPreRoomView = 'HUB';
+      history.replaceState(null, '', '/');
+      render();
+    },
+  };
 
   $('btnBackToHub').addEventListener('click', () => {
     currentPreRoomView = 'HUB';

@@ -3,6 +3,7 @@ const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
 const { RoomManager } = require('./roomManager');
+const { CaroRoomManager } = require('./caroRoomManager');
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -20,10 +21,11 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use('/engine', express.static(path.join(__dirname, '..', 'engine')));
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, rooms: roomManager.rooms.size });
+  res.json({ ok: true, rooms: roomManager.rooms.size, caroRooms: caroRoomManager.rooms.size });
 });
 
 const roomManager = new RoomManager(io);
+const caroRoomManager = new CaroRoomManager(io);
 
 io.on('connection', (socket) => {
   socket.on('create_room', (payload, cb) => {
@@ -85,8 +87,54 @@ io.on('connection', (socket) => {
     if (typeof cb === 'function') cb(res);
   });
 
+  // --- Cờ Caro Online events ---
+  socket.on('caro_create_room', (payload, cb) => {
+    const res = caroRoomManager.createRoom(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('caro_join_room', (payload, cb) => {
+    const res = caroRoomManager.joinRoom(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('caro_leave_room', () => {
+    caroRoomManager.leaveRoom(socket, true);
+  });
+  socket.on('caro_add_bot', (_payload, cb) => {
+    const res = caroRoomManager.addBot(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('caro_remove_player', (payload, cb) => {
+    const res = caroRoomManager.removePlayer(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('caro_update_settings', (payload, cb) => {
+    const res = caroRoomManager.updateSettings(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('caro_start_game', (_payload, cb) => {
+    const res = caroRoomManager.startGame(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('caro_rematch', (_payload, cb) => {
+    const res = caroRoomManager.rematch(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('caro_return_lobby', (_payload, cb) => {
+    const res = caroRoomManager.returnToLobby(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('caro_move', (payload, cb) => {
+    const res = caroRoomManager.makeMove(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('caro_surrender', (_payload, cb) => {
+    const res = caroRoomManager.surrender(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+
   socket.on('disconnect', () => {
     roomManager.leaveRoom(socket);
+    caroRoomManager.leaveRoom(socket);
   });
 });
 
