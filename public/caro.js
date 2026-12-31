@@ -30,6 +30,7 @@
   }
 
   function hideAllCaroViews() {
+    document.body.classList.remove('in-caro-mode');
     caroTopBar.classList.add('hidden');
     viewCaroEntry.classList.add('hidden');
     viewCaroLobby.classList.add('hidden');
@@ -212,10 +213,12 @@
     $('caroHeaderRule').textContent = `${st.boardSize}×${st.boardSize} • ${st.blockTwoEnds ? 'Chặn 2 đầu' : 'Tự do'}`;
 
     if (caroState.status === 'LOBBY') {
+      document.body.classList.remove('in-caro-mode');
       viewCaroLobby.classList.remove('hidden');
       viewCaroGame.classList.add('hidden');
       renderCaroLobby();
     } else {
+      document.body.classList.add('in-caro-mode');
       viewCaroLobby.classList.add('hidden');
       viewCaroGame.classList.remove('hidden');
       renderCaroBoard();
