@@ -80,6 +80,11 @@ io.on('connection', (socket) => {
     if (typeof cb === 'function') cb(res);
   });
 
+  socket.on('throw_item', (payload, cb) => {
+    const res = roomManager.throwItem(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+
   socket.on('disconnect', () => {
     roomManager.leaveRoom(socket);
   });

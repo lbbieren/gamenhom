@@ -13,6 +13,9 @@
   let timerRaf = null;
   let lastEventSignature = '';
   let lastTableSignature = '';
+  let lastDealtRound = 0;
+  let isDealingVisual = false;
+  let activeThrowPicker = null;
   let summaryDelayTimer = null;
   let summaryShownForRound = 0;
   let wasMyTurn = false;
@@ -81,61 +84,89 @@
 
   const sfx = {
     deal: () => {
-      // Rapid realistic riffle-deal flutter (6 quick cards)
-      for (let i = 0; i < 6; i++) {
-        playNoiseBurst({ duration: 0.032, freq: 2400 + i * 160, q: 1.4, gainVal: 0.12, delay: i * 0.055 });
-        playTone(300 + i * 25, 0.04, 'sine', 0.035, i * 0.055, 190);
+      // Crisp 10-card riffle-deal flutter synced with visual dealing animation
+      for (let i = 0; i < 10; i++) {
+        const d = i * 0.052;
+        playNoiseBurst({ duration: 0.032, freq: 2100 + i * 130, q: 1.5, gainVal: 0.14, delay: d });
+        playTone(260 + i * 24, 0.04, 'triangle', 0.045, d, 160);
       }
     },
     select: () => {
-      // Crisp card flick
-      playNoiseBurst({ duration: 0.024, freq: 3800, q: 2.2, gainVal: 0.11 });
-      playTone(820, 0.04, 'sine', 0.05, 0, 540);
+      // Crisp tactile card snap
+      playNoiseBurst({ duration: 0.024, freq: 3800, q: 2.2, gainVal: 0.12 });
+      playTone(860, 0.04, 'sine', 0.055, 0, 540);
     },
-    play: (count = 1) => {
-      // Tactile felt slap + ascending pentatonic sparkle for combos (Đôi / Sảnh / Sám)
+    play: (count = 1, isTwo = false) => {
+      // Tactile felt slap + ascending pentatonic sparkle for combos + deep punch for Heo (2)
       const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
       const n = Math.min(Math.max(count, 1), 6);
       for (let i = 0; i < n; i++) {
         const d = i * 0.048;
-        playNoiseBurst({ duration: 0.055, freq: 1700 + i * 190, q: 1.1, gainVal: 0.19, delay: d });
-        playTone(135 + i * 12, 0.075, 'triangle', 0.12, d, 62);
+        playNoiseBurst({ duration: 0.06, freq: 1650 + i * 190, q: 1.0, gainVal: 0.21, delay: d });
+        playTone(isTwo ? 110 : 140 + i * 12, 0.085, 'triangle', isTwo ? 0.16 : 0.13, d, 58);
         if (n >= 2) {
-          playTone(scale[i % scale.length], 0.14, 'sine', 0.065, d + 0.01);
+          playTone(scale[i % scale.length], 0.16, 'sine', 0.075, d + 0.01);
         }
+      }
+      if (isTwo) {
+        playTone(392, 0.14, 'triangle', 0.09, 0.03, 523.25);
       }
     },
     pass: () => {
       // Realistic wooden table double-knock ("tok-tok")
       [0, 0.085].forEach((d, idx) => {
-        playTone(idx === 0 ? 290 : 250, 0.055, 'triangle', 0.12, d, 130);
-        playNoiseBurst({ duration: 0.025, freq: 950, q: 2.5, gainVal: 0.09, delay: d });
+        playTone(idx === 0 ? 300 : 255, 0.055, 'triangle', 0.13, d, 130);
+        playNoiseBurst({ duration: 0.026, freq: 950, q: 2.4, gainVal: 0.1, delay: d });
       });
     },
     myTurn: () => {
       // Warm marimba bell chime (C6 -> E6)
-      playTone(1046.5, 0.16, 'sine', 0.085, 0);
-      playTone(1318.5, 0.22, 'sine', 0.095, 0.095);
+      playTone(1046.5, 0.16, 'sine', 0.09, 0);
+      playTone(1318.5, 0.24, 'sine', 0.1, 0.095);
     },
     huongSai: () => {
-      // Sparkly ascending chime
-      [783.99, 987.77, 1174.66].forEach((f, i) => playTone(f, 0.18, 'sine', 0.08, i * 0.07));
+      [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => playTone(f, 0.18, 'sine', 0.08, i * 0.065));
     },
     tick: () => {
       playNoiseBurst({ duration: 0.018, freq: 3000, q: 3.5, gainVal: 0.08 });
-      playTone(1100, 0.03, 'triangle', 0.04);
+      playTone(1100, 0.03, 'triangle', 0.045);
     },
     chop: () => {
-      // Big cinematic impact: sub-bass boom + sharp snap + heroic chord sting
-      playTone(110, 0.3, 'sawtooth', 0.16, 0, 42);
-      playTone(220, 0.22, 'triangle', 0.12, 0, 80);
-      playNoiseBurst({ duration: 0.16, freq: 2200, q: 0.7, gainVal: 0.26, delay: 0.01, filterType: 'highpass' });
+      playTone(110, 0.32, 'sawtooth', 0.17, 0, 40);
+      playTone(220, 0.24, 'triangle', 0.13, 0, 75);
+      playNoiseBurst({ duration: 0.18, freq: 2200, q: 0.7, gainVal: 0.28, delay: 0.01, filterType: 'highpass' });
       [329.63, 392.0, 493.88, 659.25].forEach((f, i) =>
-        playTone(f, 0.28, 'triangle', 0.1, 0.05 + i * 0.045)
+        playTone(f, 0.3, 'triangle', 0.11, 0.05 + i * 0.045)
       );
     },
+    throwWhoosh: () => {
+      playNoiseBurst({ duration: 0.18, freq: 1100, q: 1.4, gainVal: 0.12 });
+      playTone(480, 0.2, 'sine', 0.05, 0, 220);
+    },
+    impactBomb: () => {
+      playTone(95, 0.42, 'sawtooth', 0.2, 0, 28);
+      playTone(62, 0.48, 'sine', 0.22, 0, 24);
+      playNoiseBurst({ duration: 0.24, freq: 520, q: 0.6, gainVal: 0.3, filterType: 'lowpass' });
+      playNoiseBurst({ duration: 0.14, freq: 1800, q: 0.8, gainVal: 0.18, delay: 0.02 });
+    },
+    impactSplat: () => {
+      playNoiseBurst({ duration: 0.14, freq: 880, q: 1.1, gainVal: 0.22 });
+      playTone(340, 0.12, 'triangle', 0.12, 0, 95);
+      playTone(190, 0.1, 'sine', 0.09, 0.04, 70);
+    },
+    impactSlap: () => {
+      playNoiseBurst({ duration: 0.09, freq: 2400, q: 0.9, gainVal: 0.28 });
+      playTone(260, 0.09, 'sawtooth', 0.12, 0, 85);
+    },
+    impactRose: () => {
+      [880, 1108.73, 1318.5, 1760].forEach((f, i) => playTone(f, 0.24, 'sine', 0.08, i * 0.065));
+    },
+    impactBeer: () => {
+      playTone(2350, 0.22, 'sine', 0.09, 0);
+      playTone(3520, 0.18, 'sine', 0.06, 0.02);
+      playTone(2680, 0.24, 'sine', 0.08, 0.07);
+    },
     win: () => {
-      // Celebratory casino victory fanfare (rich harmony)
       const chords = [
         [523.25, 659.25, 783.99],
         [587.33, 739.99, 880.0],
@@ -144,14 +175,13 @@
       ];
       chords.forEach((notes, ci) => {
         const d = ci * 0.12;
-        const dur = ci === chords.length - 1 ? 0.5 : 0.16;
-        notes.forEach((f) => playTone(f, dur, 'triangle', 0.075, d));
+        const dur = ci === chords.length - 1 ? 0.52 : 0.16;
+        notes.forEach((f) => playTone(f, dur, 'triangle', 0.08, d));
       });
     },
     lose: () => {
-      // Playful descending cadence
       [392.0, 369.99, 349.23, 311.13].forEach((f, i) =>
-        playTone(f, i === 3 ? 0.38 : 0.15, 'triangle', 0.08, i * 0.13)
+        playTone(f, i === 3 ? 0.4 : 0.15, 'triangle', 0.085, i * 0.13)
       );
     },
   };
@@ -512,8 +542,10 @@
       lastEventSignature = sig;
       if (ev.type === 'ROUND_START') sfx.deal();
       else if (ev.type === 'CHOP') sfx.chop();
-      else if (ev.type === 'PLAY') sfx.play(state.game?.tableCombo?.length || 1);
-      else if (ev.type === 'PASS') sfx.pass();
+      else if (ev.type === 'PLAY') {
+        const isTwo = state.game?.tableCombo?.rank === 12;
+        sfx.play(state.game?.tableCombo?.length || 1, isTwo);
+      } else if (ev.type === 'PASS') sfx.pass();
       else if (ev.type === 'HUONG_SAI') sfx.huongSai();
       else if (ev.type === 'CONG') sfx.lose();
       else if (ev.type === 'FINISH' || ev.type === 'INSTANT_WIN') sfx.win();
@@ -549,6 +581,168 @@
     setTimeout(() => pop.remove(), 1900);
   });
 
+  const THROW_META = {
+    bomb: { icon: '💣', impact: '💥', label: 'BÙM!', shake: true, sound: () => sfx.impactBomb() },
+    egg: { icon: '🥚', impact: '🍳', label: 'BẸP!', shake: true, sound: () => sfx.impactSplat() },
+    tomato: { icon: '🍅', impact: '🔴', label: 'TÓE!', shake: true, sound: () => sfx.impactSplat() },
+    slipper: { icon: '🩴', impact: '💫', label: 'BỐP!', shake: true, sound: () => sfx.impactSlap() },
+    rose: { icon: '🌹', impact: '✨💖', label: 'Tặng hoa!', shake: false, sound: () => sfx.impactRose() },
+    beer: { icon: '🍻', impact: '🥂✨', label: 'Dzô!', shake: false, sound: () => sfx.impactBeer() },
+  };
+
+  function getPointInFelt(el) {
+    const felt = document.querySelector('.table-felt');
+    if (!felt || !el) return { x: 200, y: 150 };
+    const fRect = felt.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const isRotated =
+      document.body.classList.contains('in-game-mode') &&
+      window.matchMedia('(max-width: 900px) and (orientation: portrait)').matches;
+    if (isRotated) {
+      return {
+        x: cy - fRect.top,
+        y: fRect.right - cx,
+      };
+    }
+    return {
+      x: cx - fRect.left,
+      y: cy - fRect.top,
+    };
+  }
+
+  function closeThrowPicker() {
+    if (activeThrowPicker) {
+      activeThrowPicker.remove();
+      activeThrowPicker = null;
+    }
+  }
+
+  function openThrowPicker(targetPlayer, seatEl) {
+    closeThrowPicker();
+    const felt = document.querySelector('.table-felt');
+    if (!felt) return;
+    const pt = getPointInFelt(seatEl);
+    const picker = document.createElement('div');
+    picker.className = 'throw-picker';
+    // Clamp inside felt so it never clips off-edge
+    const clampedX = Math.max(120, Math.min(felt.clientWidth - 120, pt.x));
+    const clampedY = Math.max(55, Math.min(felt.clientHeight - 75, pt.y + 42));
+    picker.style.left = `${clampedX}px`;
+    picker.style.top = `${clampedY}px`;
+    picker.innerHTML = `
+      <div class="throw-picker-title">Ném ${escapeHtml(targetPlayer.name)}</div>
+      <div class="throw-picker-row">
+        <button class="throw-item-btn" data-item="bomb" title="Ném Bom">💣</button>
+        <button class="throw-item-btn" data-item="egg" title="Ném Trứng">🥚</button>
+        <button class="throw-item-btn" data-item="tomato" title="Ném Cà chua">🍅</button>
+        <button class="throw-item-btn" data-item="slipper" title="Ném Dép">🩴</button>
+        <button class="throw-item-btn" data-item="rose" title="Tặng Hoa">🌹</button>
+        <button class="throw-item-btn" data-item="beer" title="Cụng Ly">🍻</button>
+      </div>
+    `;
+    picker.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const btn = e.target.closest('.throw-item-btn');
+      if (!btn) return;
+      const item = btn.dataset.item;
+      socket.emit('throw_item', { targetId: targetPlayer.id, item }, (res) => {
+        if (res && !res.ok) showToast(res.error);
+      });
+      closeThrowPicker();
+    });
+    felt.appendChild(picker);
+    activeThrowPicker = picker;
+  }
+
+  document.addEventListener('click', () => closeThrowPicker());
+
+  socket.on('item_thrown', ({ fromId, targetId, item }) => {
+    const meta = THROW_META[item];
+    const felt = document.querySelector('.table-felt');
+    if (!meta || !felt) return;
+    const fromEl = document.querySelector(`[data-player-id="${fromId}"]`);
+    const targetEl = document.querySelector(`[data-player-id="${targetId}"]`);
+    if (!fromEl || !targetEl) return;
+
+    const start = getPointInFelt(fromEl);
+    const end = getPointInFelt(targetEl);
+    const midX = (start.x + end.x) / 2;
+    const midY = Math.min(start.y, end.y) - 55;
+
+    sfx.throwWhoosh();
+
+    const proj = document.createElement('div');
+    proj.className = 'flying-item';
+    proj.textContent = meta.icon;
+    proj.style.left = `${start.x}px`;
+    proj.style.top = `${start.y}px`;
+    felt.appendChild(proj);
+
+    const anim = proj.animate(
+      [
+        { left: `${start.x}px`, top: `${start.y}px`, transform: 'translate(-50%, -50%) scale(0.7) rotate(0deg)' },
+        { left: `${midX}px`, top: `${midY}px`, transform: 'translate(-50%, -50%) scale(1.25) rotate(220deg)' },
+        { left: `${end.x}px`, top: `${end.y}px`, transform: 'translate(-50%, -50%) scale(1.0) rotate(480deg)' },
+      ],
+      { duration: 520, easing: 'cubic-bezier(0.25, 0.8, 0.35, 1)' }
+    );
+
+    anim.onfinish = () => {
+      proj.remove();
+      meta.sound();
+
+      if (meta.shake) {
+        targetEl.classList.remove('seat-hit');
+        void targetEl.offsetWidth;
+        targetEl.classList.add('seat-hit');
+        setTimeout(() => targetEl.classList.remove('seat-hit'), 450);
+      }
+
+      const burst = document.createElement('div');
+      burst.className = 'impact-burst';
+      burst.style.left = `${end.x}px`;
+      burst.style.top = `${end.y}px`;
+      burst.innerHTML = `<span>${meta.impact}</span><span class="impact-label">${meta.label}</span>`;
+      felt.appendChild(burst);
+      setTimeout(() => burst.remove(), 980);
+    };
+  });
+
+  function playDealAnimation() {
+    const felt = document.querySelector('.table-felt');
+    if (!felt) return;
+    const centerX = felt.clientWidth / 2;
+    const centerY = felt.clientHeight * 0.42;
+    const targets = Array.from(document.querySelectorAll('.opponent-seat:not(.hidden)')).map((el) =>
+      getPointInFelt(el)
+    );
+    if (targets.length === 0) return;
+
+    // Deal 3 rapid flying card backs to each opponent from center deck
+    for (let wave = 0; wave < 3; wave++) {
+      targets.forEach((pt, idx) => {
+        const delay = (wave * targets.length + idx) * 65;
+        setTimeout(() => {
+          const card = document.createElement('div');
+          card.className = 'flying-deal-card';
+          card.style.left = `${centerX}px`;
+          card.style.top = `${centerY}px`;
+          felt.appendChild(card);
+          const anim = card.animate(
+            [
+              { left: `${centerX}px`, top: `${centerY}px`, opacity: 1, transform: 'translate(-50%, -50%) scale(0.9) rotate(0deg)' },
+              { left: `${pt.x}px`, top: `${pt.y}px`, opacity: 0.25, transform: 'translate(-50%, -50%) scale(0.55) rotate(28deg)' },
+            ],
+            { duration: 290, easing: 'ease-out' }
+          );
+          anim.onfinish = () => card.remove();
+        }, delay);
+      });
+    }
+  }
+
   socket.on('kicked', ({ message }) => {
     roomState = null;
     showToast(message || 'Bạn đã bị mời khỏi phòng.');
@@ -577,8 +771,10 @@
     cancelAnimationFrame(timerRaf);
 
     if (!roomState) {
+      closeThrowPicker();
       clearTimeout(summaryDelayTimer);
       lastTableSignature = '';
+      lastDealtRound = 0;
       summaryShownForRound = 0;
       document.body.classList.remove('in-game-mode');
       topBar.classList.add('hidden');
@@ -703,6 +899,17 @@
     renderOpponentSeat($('seatTop'), seatSlots.top, g);
     renderOpponentSeat($('seatLeft'), seatSlots.left, g);
     renderOpponentSeat($('seatRight'), seatSlots.right, g);
+
+    // Trigger dealing animation once at the start of each new round
+    if (roomState.status === 'PLAYING' && roomState.roundNumber > lastDealtRound) {
+      lastDealtRound = roomState.roundNumber;
+      isDealingVisual = true;
+      setTimeout(() => playDealAnimation(), 30);
+      setTimeout(() => {
+        isDealingVisual = false;
+        $('myHand').classList.remove('dealing');
+      }, 950);
+    }
 
     // Event banner
     const banner = $('eventBanner');
@@ -833,11 +1040,17 @@
       </div>
       ${player.isTurn ? '<div class="timer-bar-wrap"><div class="timer-bar-fill" data-timer-bar="1"></div></div>' : ''}
     `;
+    el.title = `Chạm để ném bom/trứng vào ${player.name}`;
+    el.onclick = (e) => {
+      e.stopPropagation();
+      openThrowPicker(player, el);
+    };
   }
 
   function renderHand() {
     const container = $('myHand');
     container.innerHTML = '';
+    container.classList.toggle('dealing', isDealingVisual);
     if (!roomState?.game?.myHand) return;
 
     let cards = roomState.game.myHand.slice();
@@ -853,8 +1066,9 @@
       cards = E.sortCards(cards);
     }
 
-    cards.forEach((card) => {
+    cards.forEach((card, idx) => {
       const el = createCardEl(card, true);
+      el.style.setProperty('--deal-i', idx);
       if (selectedIds.has(card.id)) el.classList.add('selected');
       el.addEventListener('click', () => {
         if (selectedIds.has(card.id)) selectedIds.delete(card.id);

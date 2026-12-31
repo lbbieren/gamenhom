@@ -12,11 +12,14 @@ function generateRoomCode(existingRooms) {
   return String(Date.now()).slice(-5);
 }
 
+const ALLOWED_THROW_ITEMS = new Set(['bomb', 'egg', 'tomato', 'slipper', 'rose', 'beer']);
+
 class RoomManager {
   constructor(io) {
     this.io = io;
     this.rooms = new Map();
     this.socketToRoom = new Map(); // socketId -> { roomCode, playerId }
+    this.lastThrowAt = new Map(); // playerId -> timestamp
   }
 
   createRoom(socket, { name, playerId, bet = 1000 }) {
@@ -227,6 +230,36 @@ class RoomManager {
     room.chat.push(msg);
     if (room.chat.length > 40) room.chat.shift();
     this.io.to(room.code).emit('chat_message', msg);
+    return { ok: true };
+  }
+
+  throwItem(socket, { targetId, item }) {
+    const mapping = this.socketToRoom.get(socket.id);
+    if (!mapping) return { ok: false, error: 'Bạn chưa ở trong phòng.' };
+    const room = this.rooms.get(mapping.roomCode);
+    if (!room) return { ok: false, error: 'Phòng không tồn tại.' };
+    if (!ALLOWED_THROW_ITEMS.has(item)) return { ok: false, error: 'Vật phẩm không hợp lệ.' };
+
+    const sender = room.players.find((p) => p.id === mapping.playerId);
+    const target = room.players.find((p) => p.id === targetId);
+    if (!sender || !target || sender.id === target.id) {
+      return { ok: false, error: 'Người nhận không hợp lệ.' };
+    }
+
+    const now = Date.now();
+    const prev = this.lastThrowAt.get(sender.id) || 0;
+    if (now - prev < 1100) {
+      return { ok: false, error: 'Ném từ từ thôi bạn ơi!' };
+    }
+    this.lastThrowAt.set(sender.id, now);
+
+    this.io.to(room.code).emit('item_thrown', {
+      fromId: sender.id,
+      fromName: sender.name,
+      targetId: target.id,
+      targetName: target.name,
+      item,
+    });
     return { ok: true };
   }
 
