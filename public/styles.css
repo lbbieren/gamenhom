@@ -184,6 +184,16 @@ body.in-game-mode {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   text-align: center;
 }
+.hub-logo {
+  width: 84px;
+  height: 84px;
+  border-radius: 20px;
+  border: 2px solid rgba(230, 184, 92, 0.55);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 20px rgba(230, 184, 92, 0.22);
+  margin: 0 auto 10px;
+  display: block;
+  object-fit: cover;
+}
 .hub-badge {
   display: inline-block;
   background: rgba(230, 184, 92, 0.16);
