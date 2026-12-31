@@ -65,8 +65,8 @@ class LotoRoomManager {
       }
     }
 
-    if (room.players.length >= 12) {
-      return { ok: false, error: 'Phòng Lô Tô đã đủ 12 người.' };
+    if (room.players.length >= 20) {
+      return { ok: false, error: 'Phòng Lô Tô đã đủ 20 người.' };
     }
 
     const pid = playerId || `lt_${Math.random().toString(36).slice(2, 10)}`;
