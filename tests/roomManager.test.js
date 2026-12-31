@@ -103,7 +103,8 @@ test('RoomManager Theo nước (BAC) + Nhất ăn tất (WINNER_TAKES_ALL) simul
       endMode: 'WINNER_TAKES_ALL',
       turnSeconds: 15,
       enableInstantWin: false,
-      enableThoiCong: true,
+      enableCong: true,
+      enableThoi: true,
     },
   });
   assert.equal(created.ok, true);

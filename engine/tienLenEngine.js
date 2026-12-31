@@ -168,7 +168,7 @@
     if (n === 1) {
       return {
         type: 'SINGLE',
-        label: cards[0].rank === 12 ? 'Heo' : 'Rác',
+        label: cards[0].rank === 12 ? 'Heo' : 'Lẻ',
         length: 1,
         rank: cards[0].rank,
         suit: cards[0].suit,
@@ -427,7 +427,7 @@
             valid: false,
             isChop: false,
             chopValue: 0,
-            reason: `Theo nước: Rác phải cùng chất ${tableCombo.highCard.symbol} (hoặc đè bằng lá 2)`,
+            reason: `Theo nước: Bài lẻ phải cùng chất ${tableCombo.highCard.symbol} (hoặc đè bằng lá 2)`,
           };
         }
         if (playCombo.rank > tableCombo.rank) {

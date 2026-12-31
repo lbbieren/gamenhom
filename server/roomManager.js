@@ -19,7 +19,8 @@ const DEFAULT_SETTINGS = {
   endMode: 'RANKING', // 'RANKING' (Nhất-Nhì-Ba-Bét) | 'WINNER_TAKES_ALL' (Nhất ăn tất - Đếm lá)
   turnSeconds: 25, // 15 | 25 | 40
   enableInstantWin: true,
-  enableThoiCong: true,
+  enableCong: true,
+  enableThoi: false,
 };
 
 function sanitizeSettings(input = {}, base = DEFAULT_SETTINGS) {
@@ -34,9 +35,11 @@ function sanitizeSettings(input = {}, base = DEFAULT_SETTINGS) {
   const turnSeconds = [15, 25, 40].includes(ts) ? ts : base.turnSeconds;
   const enableInstantWin =
     typeof input.enableInstantWin === 'boolean' ? input.enableInstantWin : base.enableInstantWin;
-  const enableThoiCong =
-    typeof input.enableThoiCong === 'boolean' ? input.enableThoiCong : base.enableThoiCong;
-  return { mode, endMode, turnSeconds, enableInstantWin, enableThoiCong };
+  const enableCong =
+    typeof input.enableCong === 'boolean' ? input.enableCong : base.enableCong;
+  const enableThoi =
+    typeof input.enableThoi === 'boolean' ? input.enableThoi : base.enableThoi;
+  return { mode, endMode, turnSeconds, enableInstantWin, enableCong, enableThoi };
 }
 
 class RoomManager {
@@ -555,8 +558,8 @@ class RoomManager {
         };
       }
 
-      // If this is the 1st finisher (NHẤT), check for Cóng (if enabled)
-      if (rankPos === 1 && room.settings.enableThoiCong) {
+      // If this is the 1st finisher (NHẤT), check for Cóng (if enableCong)
+      if (rankPos === 1 && room.settings.enableCong) {
         const congList = [];
         for (const p of room.players) {
           if (p.id !== playerId && g.cardsPlayedCount[p.id] === 0 && g.hands[p.id].length > 0) {
@@ -877,7 +880,7 @@ class RoomManager {
       notes[nonCongOrder[0]].unshift('Nhất (các đối thủ bị Cóng)');
     }
 
-    // Apply Cóng penalties (-4x + Thối to Nhất)
+    // Apply Cóng penalties (-4x to Nhất; plus Thối to Nhất if enableThoi is also on)
     for (const cid of g.congIds) {
       rankLabels[cid] = 'Cóng (Cháy)';
       const congAmt = 4 * room.bet;
@@ -886,36 +889,42 @@ class RoomManager {
       notes[cid].unshift(`Bị Cóng (-4x)`);
       notes[winnerId].push(`Ăn Cóng ${this._playerName(room, cid)} (+4x)`);
 
-      const thoi = E.calculateThoi(g.hands[cid]);
-      if (thoi.totalUnits > 0) {
-        const thoiAmt = thoi.totalUnits * room.bet;
-        deltas[cid] -= thoiAmt;
-        deltas[winnerId] += thoiAmt;
-        for (const it of thoi.items) {
-          notes[cid].push(`${it.label} (-${it.units}x)`);
+      if (room.settings.enableThoi) {
+        const thoi = E.calculateThoi(g.hands[cid]);
+        if (thoi.totalUnits > 0) {
+          const thoiAmt = thoi.totalUnits * room.bet;
+          deltas[cid] -= thoiAmt;
+          deltas[winnerId] += thoiAmt;
+          for (const it of thoi.items) {
+            notes[cid].push(`${it.label} (-${it.units}x)`);
+          }
+          notes[winnerId].push(`Ăn thối của ${this._playerName(room, cid)} (+${thoi.totalUnits}x)`);
         }
-        notes[winnerId].push(`Ăn thối của ${this._playerName(room, cid)} (+${thoi.totalUnits}x)`);
       }
     }
 
-    // Apply Thối on the Bét player & any trapped Thối-2 players (if enableThoiCong)
-    if (room.settings.enableThoiCong) {
+    // Apply Thối on the Bét player & any trapped Thối-2 players -> paid to PENULTIMATE finisher (người về áp chót)!
+    if (room.settings.enableThoi) {
+      const thoiRecipientId =
+        g.finishOrder.length > 0 ? g.finishOrder[g.finishOrder.length - 1] : winnerId;
       const thoiTargets = [];
       if (betPlayerId) thoiTargets.push(betPlayerId);
       for (const tid of g.thoiTwoIds || []) {
         if (!thoiTargets.includes(tid)) thoiTargets.push(tid);
       }
       for (const tid of thoiTargets) {
-        if (tid === winnerId) continue;
+        if (tid === thoiRecipientId) continue;
         const thoi = E.calculateThoi(g.hands[tid]);
         if (thoi.totalUnits > 0) {
           const thoiAmt = thoi.totalUnits * room.bet;
           deltas[tid] -= thoiAmt;
-          deltas[winnerId] += thoiAmt;
+          deltas[thoiRecipientId] += thoiAmt;
           for (const it of thoi.items) {
             notes[tid].push(`${it.label} (-${it.units}x)`);
           }
-          notes[winnerId].push(`Ăn thối của ${this._playerName(room, tid)} (+${thoi.totalUnits}x)`);
+          notes[thoiRecipientId].push(
+            `Ăn thối của ${this._playerName(room, tid)} (+${thoi.totalUnits}x)`
+          );
         }
       }
     }
@@ -980,7 +989,7 @@ class RoomManager {
     for (const p of room.players) {
       if (p.id === winnerId) continue;
       const rem = g.hands[p.id] || [];
-      const isCong = room.settings.enableThoiCong && g.congIds.includes(p.id);
+      const isCong = room.settings.enableCong && g.congIds.includes(p.id);
       const cardUnits = rem.length;
       const congUnits = isCong ? 4 : 0;
       const totalCardPenalty = (cardUnits + congUnits) * room.bet;
@@ -990,7 +999,7 @@ class RoomManager {
         isCong ? `Cóng (${cardUnits} lá + phạt 4x)` : `Còn ${cardUnits} lá (-${cardUnits}x)`
       );
 
-      if (room.settings.enableThoiCong) {
+      if (room.settings.enableThoi) {
         const thoi = E.calculateThoi(rem);
         if (thoi.totalUnits > 0) {
           const thoiAmt = thoi.totalUnits * room.bet;

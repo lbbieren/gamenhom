@@ -302,7 +302,8 @@
       endMode: $('createEndMode').value,
       turnSeconds: Number($('createTurnSec').value),
       enableInstantWin: $('createInstantWin').checked,
-      enableThoiCong: $('createThoiCong').checked,
+      enableCong: $('createCong').checked,
+      enableThoi: $('createThoi').checked,
     };
     socket.emit('create_room', { name, playerId: myPlayerId, bet: Number(selectBet.value), settings }, (res) => {
       if (!res || !res.ok) return showHomeError(res?.error || 'Không thể tạo phòng.');
@@ -384,7 +385,8 @@
           endMode: $('lobbyEndModeSelect').value,
           turnSeconds: Number($('lobbyTurnSecSelect').value),
           enableInstantWin: $('lobbyInstantWin').checked,
-          enableThoiCong: $('lobbyThoiCong').checked,
+          enableCong: $('lobbyCong').checked,
+          enableThoi: $('lobbyThoi').checked,
         },
       },
       (res) => {
@@ -393,7 +395,7 @@
     );
   }
 
-  ['lobbyBetSelect', 'lobbyModeSelect', 'lobbyEndModeSelect', 'lobbyTurnSecSelect', 'lobbyInstantWin', 'lobbyThoiCong'].forEach(
+  ['lobbyBetSelect', 'lobbyModeSelect', 'lobbyEndModeSelect', 'lobbyTurnSecSelect', 'lobbyInstantWin', 'lobbyCong', 'lobbyThoi'].forEach(
     (id) => $(id).addEventListener('change', emitLobbySettingsUpdate)
   );
 
@@ -754,7 +756,7 @@
     }
 
     topBar.classList.remove('hidden');
-    const st = roomState.settings || { mode: 'NAM', endMode: 'RANKING', turnSeconds: 25, enableInstantWin: true, enableThoiCong: true };
+    const st = roomState.settings || { mode: 'NAM', endMode: 'RANKING', turnSeconds: 25, enableInstantWin: true, enableCong: true, enableThoi: false };
     $('headerRoomCode').textContent = roomState.code;
     $('headerMode').textContent = st.mode === 'BAC' ? 'Theo nước (Bắc)' : 'Miền Nam';
     $('headerBet').textContent = `Cược: ${roomState.bet.toLocaleString()}`;
@@ -777,14 +779,15 @@
 
   function renderLobby() {
     const isHost = roomState.hostId === roomState.viewerId;
-    const st = roomState.settings || { mode: 'NAM', endMode: 'RANKING', turnSeconds: 25, enableInstantWin: true, enableThoiCong: true };
+    const st = roomState.settings || { mode: 'NAM', endMode: 'RANKING', turnSeconds: 25, enableInstantWin: true, enableCong: true, enableThoi: false };
     $('lobbyCode').textContent = roomState.code;
     $('lobbyBetSelect').value = String(roomState.bet);
     $('lobbyModeSelect').value = st.mode;
     $('lobbyEndModeSelect').value = st.endMode;
     $('lobbyTurnSecSelect').value = String(st.turnSeconds);
     $('lobbyInstantWin').checked = Boolean(st.enableInstantWin);
-    $('lobbyThoiCong').checked = Boolean(st.enableThoiCong);
+    $('lobbyCong').checked = Boolean(st.enableCong);
+    $('lobbyThoi').checked = Boolean(st.enableThoi);
 
     const summaryParts = [
       st.mode === 'BAC' ? '🌊 Theo nước (Miền Bắc)' : '🌴 Tiến Lên Miền Nam',
@@ -792,7 +795,8 @@
       `⏱ ${st.turnSeconds}s/lượt`,
       `💰 ${roomState.bet.toLocaleString()}/1x`,
       st.enableInstantWin ? 'Tới Trắng: Bật' : 'Tới Trắng: Tắt',
-      st.enableThoiCong ? 'Thối/Cóng: Bật' : 'Thối/Cóng: Tắt',
+      st.enableCong ? 'Cóng: Bật' : 'Cóng: Tắt',
+      st.enableThoi ? 'Thối: Bật (áp chót hưởng)' : 'Thối: Tắt',
     ];
     $('lobbySettingsSummary').textContent = summaryParts.join('  •  ');
 

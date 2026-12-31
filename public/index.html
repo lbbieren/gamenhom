@@ -109,7 +109,8 @@
               </label>
               <div class="settings-checks">
                 <label class="check-label"><input id="createInstantWin" type="checkbox" checked /> Tới Trắng</label>
-                <label class="check-label"><input id="createThoiCong" type="checkbox" checked /> Thối & Cóng</label>
+                <label class="check-label"><input id="createCong" type="checkbox" checked /> Cóng</label>
+                <label class="check-label"><input id="createThoi" type="checkbox" /> Thối (cộng cho áp chót)</label>
               </div>
             </div>
           </details>
@@ -178,7 +179,8 @@
             </select>
           </label>
           <label class="check-label"><input id="lobbyInstantWin" type="checkbox" checked /> Tới Trắng</label>
-          <label class="check-label"><input id="lobbyThoiCong" type="checkbox" checked /> Thối & Cóng</label>
+          <label class="check-label"><input id="lobbyCong" type="checkbox" checked /> Cóng</label>
+          <label class="check-label"><input id="lobbyThoi" type="checkbox" /> Thối</label>
         </div>
         <div class="host-action-row">
           <button id="btnAddBot" class="btn btn-secondary">🤖 + Thêm Bot AI</button>
@@ -267,11 +269,11 @@
             </ul>
           </li>
           <li><strong>Tới Trắng:</strong> Sảnh rồng (3→A), Tứ quý 2, 5 đôi thông, 6 đôi bất kỳ (và ván đầu: Tứ quý 3 hoặc 3 đôi thông có 3♠).</li>
-          <li><strong>Cóng (-4x + Thối):</strong> Chưa đánh được lá nào khi đã có người về Nhất.</li>
-          <li><strong>Thối (người Bét):</strong> 2 đen (-1x), 2 đỏ (-2x), 3 đôi thông (-2x), Tứ quý (-3x), 4 đôi thông (-4x).</li>
+          <li><strong>Cóng (-4x cho người Nhất):</strong> Chưa đánh được lá nào khi đã có người về Nhất.</li>
+          <li><strong>Thối (tắt mặc định, khi bật cộng cho người về áp chót):</strong> 2 đen (-1x), 2 đỏ (-2x), 3 đôi thông (-2x), Tứ quý (-3x), 4 đôi thông (-4x).</li>
           <li><strong>Chế độ Theo nước (Miền Bắc):</strong>
             <ul>
-              <li><strong>Rác:</strong> phải đánh <strong>cùng chất</strong> và lớn hơn (riêng lá <code>2</code> đè được mọi chất rác).</li>
+              <li><strong>Bài lẻ:</strong> phải đánh <strong>cùng chất</strong> và lớn hơn (riêng lá <code>2</code> đè được mọi chất bài lẻ).</li>
               <li><strong>Đôi:</strong> phải <strong>cùng màu</strong> (Đôi đỏ <code>♦♥</code> đỡ Đôi đỏ, Đôi đen <code>♠♣</code> đỡ Đôi đen).</li>
               <li><strong>Sảnh:</strong> phải <strong>đồng chất & cùng nước</strong> (VD: <code>4♠-5♠-6♠</code> chỉ đỡ bằng sảnh <code>♠</code> lớn hơn).</li>
               <li><strong>Sám cô:</strong> lớn hơn đè được tự do.</li>
