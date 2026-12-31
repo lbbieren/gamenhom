@@ -209,13 +209,16 @@
 
   inputName.value = myName;
 
-  // Pre-fill room code from URL query (?room=48291 or ?game=caro&room=48291)
+  // Pre-fill room code from URL query (?room=48291 or ?game=caro&room=... or ?game=xidach&room=...)
   const urlParams = new URLSearchParams(window.location.search);
   const urlGame = urlParams.get('game');
   const urlRoom = urlParams.get('room');
   if (urlGame === 'caro') {
     selectedGame = 'caro';
     currentPreRoomView = 'CARO';
+  } else if (urlGame === 'xidach') {
+    selectedGame = 'xidach';
+    currentPreRoomView = 'XIDACH';
   } else if (urlRoom) {
     inputRoomCode.value = urlRoom.replace(/\D/g, '').slice(0, 6);
     currentPreRoomView = 'ENTRY';
@@ -261,14 +264,14 @@
   const GAME_LABELS = {
     tienlen: 'Tiến Lên',
     caro: 'Cờ Caro',
-    more: 'Phỏm / Xì Dách',
+    xidach: 'Xì Dách',
   };
 
   document.querySelectorAll('.game-tile').forEach((tile) => {
     tile.addEventListener('click', () => {
       const g = tile.dataset.game;
-      if (g !== 'tienlen' && g !== 'caro') {
-        showToast(`${GAME_LABELS[g] || 'Game này'} đang được phát triển và sẽ sớm mở trong Game Nhóm!`);
+      if (!GAME_LABELS[g]) {
+        showToast('Game này đang được phát triển và sẽ sớm mở trong Game Nhóm!');
         return;
       }
       selectedGame = g;
@@ -285,8 +288,10 @@
       if (window.CaroApp) window.CaroApp.openEntry();
       return;
     }
-    if (selectedGame !== 'tienlen') {
-      showToast('Game này sắp ra mắt!');
+    if (selectedGame === 'xidach') {
+      currentPreRoomView = 'XIDACH';
+      render();
+      if (window.XiDachApp) window.XiDachApp.openEntry();
       return;
     }
     currentPreRoomView = 'ENTRY';
@@ -294,7 +299,7 @@
     inputName.focus();
   });
 
-  // Shared bridge for sibling games (Cờ Caro, etc.)
+  // Shared bridge for sibling games (Cờ Caro, Xì Dách, etc.)
   window.GameHub = {
     socket,
     showToast,
@@ -305,6 +310,8 @@
       $('btnSound').textContent = soundEnabled ? '🔊' : '🔇';
       const caroSound = $('btnCaroSound');
       if (caroSound) caroSound.textContent = soundEnabled ? '🔊' : '🔇';
+      const xdSound = $('btnXdSound');
+      if (xdSound) xdSound.textContent = soundEnabled ? '🔊' : '🔇';
       return soundEnabled;
     },
     returnToHub: () => {

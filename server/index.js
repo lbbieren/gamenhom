@@ -4,6 +4,7 @@ const express = require('express');
 const { Server } = require('socket.io');
 const { RoomManager } = require('./roomManager');
 const { CaroRoomManager } = require('./caroRoomManager');
+const { XiDachRoomManager } = require('./xiDachRoomManager');
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -21,11 +22,17 @@ app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use('/engine', express.static(path.join(__dirname, '..', 'engine')));
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, rooms: roomManager.rooms.size, caroRooms: caroRoomManager.rooms.size });
+  res.json({
+    ok: true,
+    rooms: roomManager.rooms.size,
+    caroRooms: caroRoomManager.rooms.size,
+    xiDachRooms: xiDachRoomManager.rooms.size,
+  });
 });
 
 const roomManager = new RoomManager(io);
 const caroRoomManager = new CaroRoomManager(io);
+const xiDachRoomManager = new XiDachRoomManager(io);
 
 io.on('connection', (socket) => {
   socket.on('create_room', (payload, cb) => {
@@ -132,9 +139,63 @@ io.on('connection', (socket) => {
     if (typeof cb === 'function') cb(res);
   });
 
+  // --- Xì Dách Online events ---
+  socket.on('xd_create_room', (payload, cb) => {
+    const res = xiDachRoomManager.createRoom(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_join_room', (payload, cb) => {
+    const res = xiDachRoomManager.joinRoom(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_leave_room', () => {
+    xiDachRoomManager.leaveRoom(socket, true);
+  });
+  socket.on('xd_add_bot', (_payload, cb) => {
+    const res = xiDachRoomManager.addBot(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_remove_player', (payload, cb) => {
+    const res = xiDachRoomManager.removePlayer(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_update_settings', (payload, cb) => {
+    const res = xiDachRoomManager.updateSettings(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_rotate_dealer', (payload, cb) => {
+    const res = xiDachRoomManager.rotateDealer(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_start_game', (_payload, cb) => {
+    const res = xiDachRoomManager.startGame(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_return_lobby', (_payload, cb) => {
+    const res = xiDachRoomManager.returnToLobby(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_hit', (_payload, cb) => {
+    const res = xiDachRoomManager.hit(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_stand', (_payload, cb) => {
+    const res = xiDachRoomManager.stand(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_reveal_player', (payload, cb) => {
+    const res = xiDachRoomManager.revealPlayer(socket, payload || {});
+    if (typeof cb === 'function') cb(res);
+  });
+  socket.on('xd_reveal_all', (_payload, cb) => {
+    const res = xiDachRoomManager.revealAll(socket);
+    if (typeof cb === 'function') cb(res);
+  });
+
   socket.on('disconnect', () => {
     roomManager.leaveRoom(socket);
     caroRoomManager.leaveRoom(socket);
+    xiDachRoomManager.leaveRoom(socket);
   });
 });
 

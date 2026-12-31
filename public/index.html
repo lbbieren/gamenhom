@@ -46,11 +46,11 @@
           <span class="game-tile-desc">Đấu 1v1 • Bàn 15×15 / 19×19 • Có Bot AI</span>
           <span class="game-tile-tag live">Đang mở</span>
         </button>
-        <button type="button" class="game-tile soon" data-game="more">
-          <span class="game-tile-icon">🎲</span>
-          <span class="game-tile-name">Phỏm / Xì Dách</span>
-          <span class="game-tile-desc">Sẽ cập nhật thêm nhiều game nhóm</span>
-          <span class="game-tile-tag">Sắp ra mắt</span>
+        <button type="button" class="game-tile" data-game="xidach">
+          <span class="game-tile-icon">🃏✨</span>
+          <span class="game-tile-name">Xì Dách</span>
+          <span class="game-tile-desc">2–6 người • Xì Bàng, Ngũ Linh • Có Bot AI</span>
+          <span class="game-tile-tag live">Đang mở</span>
         </button>
       </div>
 
@@ -426,10 +426,149 @@
     </div>
   </main>
 
+  <!-- ========== XÌ DÁCH ONLINE VIEWS ========== -->
+  <header id="xdTopBar" class="top-bar hidden">
+    <div class="top-left">
+      <span class="brand-mini">🃏 Game Nhóm • Xì Dách</span>
+      <button id="btnXdCopyCode" class="room-pill" title="Bấm để copy mã phòng">
+        Phòng: <strong id="xdHeaderCode">-----</strong> 📋
+      </button>
+      <button id="btnXdCopyLink" class="btn-chip" title="Copy link mời bạn bè">🔗 Link mời</button>
+      <span id="xdHeaderBet" class="bet-pill">Cược: 1,000</span>
+    </div>
+    <div class="top-right">
+      <button id="btnXdRules" class="btn-icon" title="Luật Xì Dách">📖 Luật</button>
+      <button id="btnXdSound" class="btn-icon" title="Bật/tắt âm thanh">🔊</button>
+      <button id="btnXdLeave" class="btn-icon btn-danger-outline" title="Rời phòng">Thoát</button>
+    </div>
+  </header>
+
+  <!-- XÌ DÁCH ENTRY -->
+  <main id="viewXdEntry" class="view-home hidden">
+    <div class="home-card">
+      <div class="entry-top-row">
+        <button id="btnXdBackToHub" class="btn-icon">← Đổi game</button>
+        <span class="hub-badge" style="margin-bottom:0">🃏 XÌ DÁCH ONLINE</span>
+      </div>
+      <h1 style="margin-top:10px">Xì Dách</h1>
+      <p class="subtitle">2–6 người chơi • Chuẩn luật VN (Xì Bàng, Xì Dách, Ngũ Linh, Xét từng nhà)</p>
+
+      <div class="form-group">
+        <label for="xdInputName">Tên hiển thị của bạn</label>
+        <input id="xdInputName" type="text" maxlength="18" placeholder="VD: Minh, Hùng, Thảo..." autocomplete="off" />
+      </div>
+
+      <div class="home-grid">
+        <section class="home-box">
+          <h3>Tạo bàn Xì Dách mới</h3>
+          <div class="bet-select-row">
+            <label for="xdCreateBet">Mức cược (1x):</label>
+            <select id="xdCreateBet">
+              <option value="100">100 chip</option>
+              <option value="500">500 chip</option>
+              <option value="1000" selected>1,000 chip</option>
+              <option value="5000">5,000 chip</option>
+            </select>
+          </div>
+          <button id="btnXdCreate" class="btn btn-gold btn-full">Tạo phòng & Lấy mã số</button>
+        </section>
+
+        <section class="home-box">
+          <h3>Vào bàn của bạn bè</h3>
+          <input id="xdInputCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="Nhập mã phòng (VD: 48291)" autocomplete="off" />
+          <button id="btnXdJoin" class="btn btn-emerald btn-full">Vào phòng ngay</button>
+        </section>
+      </div>
+      <div class="home-footer">
+        <button id="btnXdEntryRules" class="btn-link">📖 Xem luật Xì Dách Việt Nam</button>
+      </div>
+      <div id="xdEntryError" class="error-banner hidden"></div>
+    </div>
+  </main>
+
+  <!-- XÌ DÁCH LOBBY -->
+  <main id="viewXdLobby" class="view-lobby hidden">
+    <div class="lobby-container">
+      <div class="lobby-header">
+        <div>
+          <h2>Phòng Xì Dách <span id="xdLobbyCode" class="gold-text">-----</span></h2>
+          <p class="muted">2–6 người chơi. Chủ phòng có thể đổi Nhà Cái cho bất kỳ ai trước khi chia bài.</p>
+        </div>
+        <button id="btnXdLobbyCopyLink" class="btn btn-gold">🔗 Copy link mời bạn</button>
+      </div>
+
+      <div id="xdLobbySeats" class="seats-grid"></div>
+
+      <div id="xdHostControls" class="host-controls hidden">
+        <div class="host-settings-grid">
+          <label>Cược 1x:
+            <select id="xdLobbyBet">
+              <option value="100">100</option>
+              <option value="500">500</option>
+              <option value="1000">1,000</option>
+              <option value="2000">2,000</option>
+              <option value="5000">5,000</option>
+              <option value="10000">10,000</option>
+            </select>
+          </label>
+          <button id="btnXdRotateDealer" class="btn btn-secondary">🔄 Đổi Nhà Cái</button>
+          <button id="btnXdAddBot" class="btn btn-secondary">🤖 + Thêm Bot AI</button>
+        </div>
+        <div class="host-action-row" style="justify-content:flex-end">
+          <button id="btnXdStart" class="btn btn-gold btn-lg">▶ Bắt đầu chia bài</button>
+        </div>
+      </div>
+      <div id="xdGuestWait" class="guest-wait hidden">Đang chờ chủ phòng chia bài...</div>
+    </div>
+  </main>
+
+  <!-- XÌ DÁCH GAME TABLE -->
+  <main id="viewXdGame" class="xd-game-view hidden">
+    <div id="xdBanner" class="xd-banner">Ván 1 bắt đầu!</div>
+    <div id="xdDealerZone" class="xd-dealer-zone"></div>
+    <div id="xdPlayersGrid" class="xd-players-grid"></div>
+    <div id="xdSelfZone" class="xd-self-zone"></div>
+    <div id="xdActionBar" class="xd-action-bar">
+      <button id="btnXdHit" class="btn btn-gold hidden">🃏 Rút bài</button>
+      <button id="btnXdStand" class="btn btn-emerald hidden">✋ Dằn bài</button>
+      <button id="btnXdRevealAll" class="btn btn-play hidden">⚡ Xét cả bàn</button>
+      <button id="btnXdNextRound" class="btn btn-gold hidden">▶ Chia ván mới</button>
+      <button id="btnXdSwitchDealer" class="btn btn-secondary hidden">🔄 Đổi Nhà Cái</button>
+      <button id="btnXdBackLobby" class="btn btn-secondary hidden">Về phòng chờ</button>
+    </div>
+  </main>
+
+  <!-- XÌ DÁCH RULES MODAL -->
+  <div id="modalXdRules" class="modal-backdrop hidden">
+    <div class="modal-card rules-modal">
+      <div class="modal-head">
+        <h2>📖 Luật Xì Dách Việt Nam</h2>
+        <button id="btnCloseXdRules" class="btn-icon">✕</button>
+      </div>
+      <div class="rules-body">
+        <ul>
+          <li><strong>Tính điểm:</strong> <code>2–10</code> tính theo số; <code>J, Q, K</code> = <code>10đ</code>; <code>A</code> tính <code>11 / 10 / 1</code> (khi có 2 lá) hoặc <code>10 / 1</code> (từ 3 lá trở lên) sao cho đẹp nhất ≤ 21.</li>
+          <li><strong>Thứ tự mạnh → yếu:</strong>
+            <ul>
+              <li><strong>Xì Bàng</strong> (<code>A + A</code> ở 2 lá đầu) — thưởng <strong>2x</strong></li>
+              <li><strong>Xì Dách</strong> (<code>A + 10/J/Q/K</code> ở 2 lá đầu) — thưởng <strong>2x</strong></li>
+              <li><strong>Ngũ Linh</strong> (5 lá tổng ≤ 21) — thưởng <strong>2x</strong> (2 bên cùng Ngũ Linh thì <strong>ít điểm hơn thắng</strong>)</li>
+              <li><strong>Đủ tuổi (16–21đ):</strong> Nhà Con cần ≥ <code>16đ</code> mới được Dằn; Nhà Cái cần ≥ <code>15đ</code> mới được Xét.</li>
+              <li><strong>Quắc (&gt; 21đ):</strong> Thua người không Quắc; 2 bên cùng Quắc → <strong>Hòa</strong>.</li>
+            </ul>
+          </li>
+          <li><strong>Xét bài:</strong> Khi tới lượt Nhà Cái (đủ ≥ 15đ), Nhà Cái có thể bấm <strong>👁️ Xét</strong> riêng từng nhà con hoặc bấm <strong>⚡ Xét cả bàn</strong>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script src="/engine/tienLenEngine.js"></script>
   <script src="/engine/caroEngine.js"></script>
+  <script src="/engine/xiDachEngine.js"></script>
   <script src="/app.js"></script>
   <script src="/caro.js"></script>
+  <script src="/xidach.js"></script>
 </body>
 </html>
