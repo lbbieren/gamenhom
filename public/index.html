@@ -437,6 +437,7 @@
       <span id="xdHeaderBet" class="bet-pill">Cược: 1,000</span>
     </div>
     <div class="top-right">
+      <button id="btnXdFullscreen" class="btn-icon" title="Toàn màn hình">⛶</button>
       <button id="btnXdRules" class="btn-icon" title="Luật Xì Dách">📖 Luật</button>
       <button id="btnXdSound" class="btn-icon" title="Bật/tắt âm thanh">🔊</button>
       <button id="btnXdLeave" class="btn-icon btn-danger-outline" title="Rời phòng">Thoát</button>
@@ -525,16 +526,17 @@
   <!-- XÌ DÁCH GAME TABLE -->
   <main id="viewXdGame" class="xd-game-view hidden">
     <div id="xdBanner" class="xd-banner">Ván 1 bắt đầu!</div>
-    <div id="xdDealerZone" class="xd-dealer-zone"></div>
     <div id="xdPlayersGrid" class="xd-players-grid"></div>
-    <div id="xdSelfZone" class="xd-self-zone"></div>
-    <div id="xdActionBar" class="xd-action-bar">
-      <button id="btnXdHit" class="btn btn-gold hidden">🃏 Rút bài</button>
-      <button id="btnXdStand" class="btn btn-emerald hidden">✋ Dằn bài</button>
-      <button id="btnXdRevealAll" class="btn btn-play hidden">⚡ Xét cả bàn</button>
-      <button id="btnXdNextRound" class="btn btn-gold hidden">▶ Chia ván mới</button>
-      <button id="btnXdSwitchDealer" class="btn btn-secondary hidden">🔄 Đổi Nhà Cái</button>
-      <button id="btnXdBackLobby" class="btn btn-secondary hidden">Về phòng chờ</button>
+    <div class="xd-bottom-dock">
+      <div id="xdSelfZone" class="xd-self-zone"></div>
+      <div id="xdActionBar" class="xd-action-bar">
+        <button id="btnXdHit" class="btn btn-gold hidden">🃏 Rút bài</button>
+        <button id="btnXdStand" class="btn btn-emerald hidden">✋ Dằn bài</button>
+        <button id="btnXdRevealAll" class="btn btn-play hidden">⚡ Xét cả bàn</button>
+        <button id="btnXdNextRound" class="btn btn-gold hidden">▶ Chia ván mới</button>
+        <button id="btnXdSwitchDealer" class="btn btn-secondary hidden">🔄 Đổi Nhà Cái</button>
+        <button id="btnXdBackLobby" class="btn btn-secondary hidden">Về phòng chờ</button>
+      </div>
     </div>
   </main>
 

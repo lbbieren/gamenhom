@@ -104,6 +104,20 @@
   $('btnXdCopyLink').addEventListener('click', copyXdLink);
   $('btnXdLobbyCopyLink').addEventListener('click', copyXdLink);
   $('btnXdSound').addEventListener('click', () => Hub.toggleSound());
+  $('btnXdFullscreen').addEventListener('click', async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (_) {
+      Hub.showToast('Xoay ngang điện thoại để có trải nghiệm tốt nhất!');
+    }
+  });
 
   $('btnXdRules').addEventListener('click', () => $('modalXdRules').classList.remove('hidden'));
   $('btnXdEntryRules').addEventListener('click', () => $('modalXdRules').classList.remove('hidden'));
@@ -301,24 +315,19 @@
 
     $('xdBanner').textContent = xdState.game?.banner || `Ván ${xdState.roundNumber}`;
 
-    // Dealer zone (if viewer is NOT dealer, show dealer at top; if viewer IS dealer, show viewer at bottom!)
-    const dealerZone = $('xdDealerZone');
-    dealerZone.innerHTML = '';
-    if (dealer && !isMeDealer) {
-      dealerZone.appendChild(buildSeatCard(dealer, false, false));
-    }
-
-    // Other non-dealer players in middle grid
+    // Put Dealer (if not viewer) first + all other Nhà Con in ONE clean horizontal row!
     const grid = $('xdPlayersGrid');
     grid.innerHTML = '';
-    for (const p of xdState.players) {
-      if (p.id === xdState.viewerId) continue;
-      if (p.isDealer) continue;
-      const showRevealBtn = canDealerReveal && p.status !== 'REVEALED';
+    const others = [
+      ...(dealer && !isMeDealer ? [dealer] : []),
+      ...xdState.players.filter((p) => p.id !== xdState.viewerId && !p.isDealer),
+    ];
+    for (const p of others) {
+      const showRevealBtn = canDealerReveal && !p.isDealer && p.status !== 'REVEALED';
       grid.appendChild(buildSeatCard(p, false, showRevealBtn));
     }
 
-    // Self zone at bottom
+    // Self zone at bottom dock
     const selfZone = $('xdSelfZone');
     selfZone.innerHTML = '';
     if (me) {

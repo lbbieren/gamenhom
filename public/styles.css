@@ -1517,44 +1517,54 @@ body.in-xidach-mode {
   max-width: 94%;
   flex-shrink: 0;
 }
-.xd-dealer-zone {
-  width: 100%;
-  max-width: 520px;
-  display: flex;
-  justify-content: center;
-  flex-shrink: 0;
-}
 .xd-players-grid {
   width: 100%;
-  max-width: 920px;
+  max-width: 1080px;
   flex: 1;
   min-height: 0;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  overflow-y: auto;
-  padding: 2px;
+  overflow-x: auto;
+  padding: 2px 4px;
+}
+.xd-bottom-dock {
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
 }
 .xd-self-zone {
-  width: 100%;
-  max-width: 560px;
+  flex: 1;
+  min-width: 260px;
+  max-width: 480px;
   display: flex;
   justify-content: center;
-  flex-shrink: 0;
 }
 .xd-seat-card {
   background: rgba(8, 20, 16, 0.88);
   border: 2px solid rgba(255, 255, 255, 0.14);
   border-radius: 14px;
-  padding: 8px 12px;
-  min-width: 165px;
+  padding: 8px 10px;
+  flex: 1 1 0;
+  min-width: 132px;
+  max-width: 210px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.xd-seat-card.self-card {
+  max-width: 100%;
+  width: 100%;
+  padding: 8px 14px;
 }
 .xd-seat-card.is-turn {
   border-color: var(--gold-bright);
@@ -1716,22 +1726,95 @@ body.in-xidach-mode {
   .xd-action-bar .btn { padding: 7px 13px; font-size: 0.82rem; }
 }
 
-/* Xì Dách Mobile Landscape: compact heights so everything fits 100dvh */
+/* Xì Dách Auto-Landscape on Mobile Portrait (unified 100% with Tiến Lên!) */
+@media (max-width: 900px) and (orientation: portrait) {
+  body.in-xidach-mode {
+    position: fixed;
+    top: 0;
+    left: 100vw;
+    left: 100dvw;
+    right: auto;
+    bottom: auto;
+    width: 100vh;
+    height: 100vw;
+    width: 100dvh;
+    height: 100dvw;
+    transform: rotate(90deg);
+    transform-origin: top left;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  body.in-xidach-mode .top-bar { height: 34px; padding: 0 8px; }
+  body.in-xidach-mode .brand-mini,
+  body.in-xidach-mode .bet-pill { display: none; }
+  body.in-xidach-mode .room-pill,
+  body.in-xidach-mode .btn-icon,
+  body.in-xidach-mode .btn-chip { padding: 2px 7px; font-size: 0.72rem; }
+  body.in-xidach-mode .xd-game-view { padding: 4px 8px 6px; gap: 4px; }
+  body.in-xidach-mode .xd-banner { font-size: 0.72rem; padding: 2px 10px; }
+  body.in-xidach-mode .xd-players-grid {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  body.in-xidach-mode .xd-seat-card {
+    flex: 1 1 0;
+    min-width: 112px;
+    max-width: 165px;
+    padding: 4px 6px;
+    gap: 3px;
+    border-radius: 9px;
+  }
+  body.in-xidach-mode .xd-bottom-dock {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  body.in-xidach-mode .xd-self-zone { min-width: 220px; max-width: 380px; }
+  body.in-xidach-mode .xd-seat-card.self-card { max-width: 100%; padding: 5px 10px; }
+  body.in-xidach-mode .xd-seat-head { font-size: 0.7rem; gap: 4px; }
+  body.in-xidach-mode .xd-eval-pill { font-size: 0.65rem; padding: 1px 6px; }
+  body.in-xidach-mode .xd-card { width: 34px; height: 48px; margin-left: -12px; padding: 2px 3px; border-radius: 5px; }
+  body.in-xidach-mode .xd-card.big { width: 44px; height: 62px; margin-left: -10px; padding: 3px 4px; border-radius: 6px; }
+  body.in-xidach-mode .xd-card-rank { font-size: 0.68rem; }
+  body.in-xidach-mode .xd-card.big .xd-card-rank { font-size: 0.82rem; }
+  body.in-xidach-mode .xd-card-suit { font-size: 0.95rem; }
+  body.in-xidach-mode .xd-card.big .xd-card-suit { font-size: 1.25rem; }
+  body.in-xidach-mode .xd-reveal-btn { padding: 3px 7px; font-size: 0.68rem; }
+  body.in-xidach-mode .xd-action-bar { min-height: auto; gap: 6px; flex-wrap: wrap; }
+  body.in-xidach-mode .xd-action-bar .btn { padding: 7px 12px; font-size: 0.78rem; }
+}
+
+/* Xì Dách Mobile Landscape (physically held horizontally): compact horizontal table */
 @media (max-height: 540px) and (orientation: landscape) {
   body.in-xidach-mode .top-bar { height: 34px; padding: 0 8px; }
   body.in-xidach-mode .brand-mini,
   body.in-xidach-mode .bet-pill { display: none; }
   .xd-game-view { padding: 4px 8px 6px; gap: 4px; }
-  .xd-banner { font-size: 0.7rem; padding: 2px 10px; }
-  .xd-seat-card { min-width: 130px; padding: 4px 8px; gap: 3px; border-radius: 9px; }
-  .xd-seat-card.self-card { padding: 5px 10px; }
-  .xd-seat-head { font-size: 0.72rem; }
-  .xd-eval-pill { font-size: 0.66rem; padding: 1px 7px; }
-  .xd-card { width: 34px; height: 48px; margin-left: -10px; padding: 2px 3px; }
-  .xd-card.big { width: 44px; height: 62px; margin-left: -8px; padding: 3px 4px; }
+  .xd-banner { font-size: 0.72rem; padding: 2px 10px; }
+  .xd-players-grid {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+  }
+  .xd-seat-card { flex: 1 1 0; min-width: 112px; max-width: 165px; padding: 4px 6px; gap: 3px; border-radius: 9px; }
+  .xd-bottom-dock { flex-wrap: nowrap; gap: 8px; }
+  .xd-self-zone { min-width: 220px; max-width: 380px; }
+  .xd-seat-card.self-card { max-width: 100%; padding: 5px 10px; }
+  .xd-seat-head { font-size: 0.7rem; }
+  .xd-eval-pill { font-size: 0.65rem; padding: 1px 6px; }
+  .xd-card { width: 34px; height: 48px; margin-left: -12px; padding: 2px 3px; border-radius: 5px; }
+  .xd-card.big { width: 44px; height: 62px; margin-left: -10px; padding: 3px 4px; border-radius: 6px; }
   .xd-card-rank { font-size: 0.68rem; }
-  .xd-card.big .xd-card-rank { font-size: 0.8rem; }
+  .xd-card.big .xd-card-rank { font-size: 0.82rem; }
   .xd-card-suit { font-size: 0.95rem; }
   .xd-card.big .xd-card-suit { font-size: 1.25rem; }
-  .xd-action-bar .btn { padding: 5px 11px; font-size: 0.76rem; }
+  .xd-reveal-btn { padding: 3px 7px; font-size: 0.68rem; }
+  .xd-action-bar { min-height: auto; gap: 6px; }
+  .xd-action-bar .btn { padding: 7px 12px; font-size: 0.78rem; }
 }
